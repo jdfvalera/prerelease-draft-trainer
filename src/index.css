@@ -1198,6 +1198,17 @@ kbd {
 .viewer-card {
   overflow: visible;
   aspect-ratio: auto;
+  cursor: grab;
+}
+
+.pile-card[draggable='true'] {
+  cursor: grab;
+}
+
+/* While a card is dragged out of the viewer, let drops fall through to the table. */
+.modal-backdrop.dragging {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .viewer-card > img,

@@ -44,6 +44,8 @@ export function PlaytestView({ deck, basics, basicCards }: Props) {
   const [viewer, setViewer] = useState<Viewer>()
   const [preview, setPreview] = useState<Card>()
   const [dropTarget, setDropTarget] = useState<ZoneId>()
+  /** True while a card is being dragged out of the zone viewer, so the modal gets out of the way. */
+  const [draggingFromViewer, setDraggingFromViewer] = useState(false)
   const drag = useRef<{ id: string; offX: number; offY: number }>(undefined)
   const battlefieldRef = useRef<HTMLDivElement>(null)
 
@@ -90,6 +92,7 @@ export function PlaytestView({ deck, basics, basicCards }: Props) {
 
   // ---- Drag and drop ----
   const startDrag = (e: DragEvent, id: string) => {
+    e.stopPropagation()
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
     // Scale the grab point to battlefield card size so the card lands under the cursor.
     const scale = BF_CARD_W / rect.width
@@ -97,6 +100,18 @@ export function PlaytestView({ deck, basics, basicCards }: Props) {
     e.dataTransfer.setData('text/plain', id)
     e.dataTransfer.effectAllowed = 'move'
     setMenu(undefined)
+  }
+
+  const endDrag = () => {
+    drag.current = undefined
+    setDropTarget(undefined)
+    setDraggingFromViewer(false)
+  }
+
+  const startViewerDrag = (e: DragEvent, id: string) => {
+    startDrag(e, id)
+    // Hide the modal after the browser has grabbed the drag image, not before.
+    setTimeout(() => setDraggingFromViewer(true), 0)
   }
 
   const zoneDropProps = (zone: ZoneId, position?: 'top' | 'bottom') => ({
@@ -108,12 +123,17 @@ export function PlaytestView({ deck, basics, basicCards }: Props) {
     onDrop: (e: DragEvent) => {
       e.preventDefault()
       setDropTarget(undefined)
-      const id = drag.current?.id ?? e.dataTransfer.getData('text/plain')
+      const grab = drag.current
+      drag.current = undefined
+      const id = grab?.id ?? e.dataTransfer.getData('text/plain')
       if (!id) return
+      // Dropping a card back on its own hand, graveyard or exile changes nothing; don't add an undo step.
+      const from = findCard(table, id)?.zone
+      if (from === zone && zone !== 'battlefield' && zone !== 'library') return
       if (zone === 'battlefield' && battlefieldRef.current) {
         const r = battlefieldRef.current.getBoundingClientRect()
-        const offX = drag.current?.offX ?? BF_CARD_W / 2
-        const offY = drag.current?.offY ?? BF_CARD_H / 2
+        const offX = grab?.offX ?? BF_CARD_W / 2
+        const offY = grab?.offY ?? BF_CARD_H / 2
         const x = ((e.clientX - r.left - offX) / r.width) * 100
         const y = ((e.clientY - r.top - offY) / r.height) * 100
         const maxX = 100 - (BF_CARD_W / r.width) * 100
@@ -122,7 +142,6 @@ export function PlaytestView({ deck, basics, basicCards }: Props) {
       } else {
         dispatch({ type: 'move', id, to: zone, position })
       }
-      drag.current = undefined
     },
   })
 
@@ -192,6 +211,7 @@ export function PlaytestView({ deck, basics, basicCards }: Props) {
               style={{ left: `${c.x}%`, top: `${c.y}%` }}
               draggable
               onDragStart={(e) => startDrag(e, c.id)}
+              onDragEnd={endDrag}
               onClick={(e) => {
                 e.stopPropagation()
                 dispatch({ type: 'tap', id: c.id })
@@ -220,6 +240,9 @@ export function PlaytestView({ deck, basics, basicCards }: Props) {
             faceDown
             highlight={dropTarget === 'library'}
             dropProps={zoneDropProps('library', 'top')}
+            dragId={table.toBottom > 0 ? undefined : table.zones.library[0]?.id}
+            onDragStart={startDrag}
+            onDragEnd={endDrag}
             onClick={() => dispatch({ type: 'draw' })}
             actions={
               <>
@@ -236,6 +259,9 @@ export function PlaytestView({ deck, basics, basicCards }: Props) {
             top={topOf('graveyard')}
             highlight={dropTarget === 'graveyard'}
             dropProps={zoneDropProps('graveyard')}
+            dragId={topOf('graveyard')?.id}
+            onDragStart={startDrag}
+            onDragEnd={endDrag}
             onClick={() => setViewer({ zone: 'graveyard' })}
           />
           <Pile
@@ -244,6 +270,9 @@ export function PlaytestView({ deck, basics, basicCards }: Props) {
             top={topOf('exile')}
             highlight={dropTarget === 'exile'}
             dropProps={zoneDropProps('exile')}
+            dragId={topOf('exile')?.id}
+            onDragStart={startDrag}
+            onDragEnd={endDrag}
             onClick={() => setViewer({ zone: 'exile' })}
           />
         </aside>
@@ -257,6 +286,7 @@ export function PlaytestView({ deck, basics, basicCards }: Props) {
             className="hand-card"
             draggable
             onDragStart={(e) => startDrag(e, c.id)}
+            onDragEnd={endDrag}
             onClick={(e) => {
               e.stopPropagation()
               clickHandCard(c.id)
@@ -271,7 +301,8 @@ export function PlaytestView({ deck, basics, basicCards }: Props) {
       </div>
 
       <p className="muted hint">
-        Drag cards between zones. Click a hand card to play it; click a permanent to tap it; right-click for counters,
+        Drag cards between zones, including the top of your library, graveyard and exile, or straight out of the
+        zone viewer. Click a hand card to play it; click a permanent to tap it; right-click for counters,
         tokens and more. Shortcuts: <kbd>D</kbd> draw · <kbd>N</kbd> next turn · <kbd>U</kbd> untap all ·{' '}
         <kbd>⌘/Ctrl Z</kbd> undo.
       </p>
@@ -313,6 +344,9 @@ export function PlaytestView({ deck, basics, basicCards }: Props) {
           onAction={dispatch}
           onClose={() => setViewer(undefined)}
           onHover={setPreview}
+          hidden={draggingFromViewer}
+          onDragStart={startViewerDrag}
+          onDragEnd={endDrag}
         />
       )}
 
@@ -377,14 +411,29 @@ interface PileProps {
   faceDown?: boolean
   highlight?: boolean
   dropProps: Record<string, unknown>
+  /** The card you pick up when you drag the pile: the top card. */
+  dragId?: string
+  onDragStart: (e: DragEvent, id: string) => void
+  onDragEnd: () => void
   onClick: () => void
   actions?: ReactNode
 }
 
-function Pile({ label, count, top, faceDown, highlight, dropProps, onClick, actions }: PileProps) {
+function Pile({ label, count, top, faceDown, highlight, dropProps, dragId, onDragStart, onDragEnd, onClick, actions }: PileProps) {
   return (
     <div className={`pile ${highlight ? 'drop' : ''}`} {...dropProps}>
-      <button className="pile-card" onClick={onClick} title={faceDown ? 'Click to draw' : `View ${label.toLowerCase()}`}>
+      <button
+        className="pile-card"
+        onClick={onClick}
+        draggable={!!dragId}
+        onDragStart={(e) => dragId && onDragStart(e, dragId)}
+        onDragEnd={onDragEnd}
+        title={
+          faceDown
+            ? 'Click to draw, or drag the top card anywhere'
+            : `Click to view ${label.toLowerCase()}, or drag the top card anywhere`
+        }
+      >
         {count === 0 ? (
           <span className="pile-empty">Empty</span>
         ) : faceDown ? (
@@ -408,9 +457,13 @@ interface ViewerProps {
   onAction: (...a: Action[]) => void
   onClose: () => void
   onHover: (c: Card) => void
+  /** Fade out while a card is dragged out of it, so the table underneath takes the drop. */
+  hidden: boolean
+  onDragStart: (e: DragEvent, id: string) => void
+  onDragEnd: () => void
 }
 
-function ZoneViewer({ table, viewer, onAction, onClose, onHover }: ViewerProps) {
+function ZoneViewer({ table, viewer, onAction, onClose, onHover, hidden, onDragStart, onDragEnd }: ViewerProps) {
   const all = table.zones[viewer.zone]
   // Graveyard and exile: newest first. Library: top first.
   const cards = viewer.ids ? all.filter((c) => viewer.ids!.includes(c.id)) : viewer.zone === 'library' ? all : [...all].reverse()
@@ -426,7 +479,7 @@ function ZoneViewer({ table, viewer, onAction, onClose, onHover }: ViewerProps) 
   ]
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className={`modal-backdrop ${hidden ? 'dragging' : ''}`} onClick={onClose}>
       <div className="modal" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <header className="toolbar">
           <h3>
@@ -451,7 +504,15 @@ function ZoneViewer({ table, viewer, onAction, onClose, onHover }: ViewerProps) 
         ) : (
           <div className="viewer-grid">
             {cards.map((c) => (
-              <div key={c.id} className="viewer-card" onMouseEnter={() => onHover(c.card)}>
+              <div
+                key={c.id}
+                className="viewer-card"
+                draggable
+                onDragStart={(e) => onDragStart(e, c.id)}
+                onDragEnd={onDragEnd}
+                onMouseEnter={() => onHover(c.card)}
+                title={`${c.card.name}: drag it onto the table, or use the buttons`}
+              >
                 <CardFace card={c} />
                 <div className="viewer-actions">
                   {destinations

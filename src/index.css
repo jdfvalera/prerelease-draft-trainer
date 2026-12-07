@@ -451,6 +451,20 @@ footer {
   opacity: 0.6;
 }
 
+/* ---------- Playtest ---------- */
+
+.playtest-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.card-grid.hand {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+
 /* ---------- Build ---------- */
 
 .stats {

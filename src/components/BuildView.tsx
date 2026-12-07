@@ -13,9 +13,10 @@ import {
 } from '../lib/deck'
 import type { PickRecord } from '../lib/draft'
 import { cardColors } from '../lib/ratings'
-import { COLOR_NAMES, COLORS, type Color, type PoolCard } from '../lib/types'
+import { COLOR_NAMES, COLORS, type Card, type Color, type PoolCard } from '../lib/types'
 import { CardView } from './CardView'
 import { ColorPips } from './ColorPips'
+import { PlaytestView } from './PlaytestView'
 
 export interface SavedDeck {
   deckIds: string[]
@@ -25,6 +26,7 @@ export interface SavedDeck {
 interface Props {
   pool: PoolCard[]
   log?: PickRecord[]
+  basicCards?: Card[]
   title: string
   initialDeck?: SavedDeck
   onDeckChange?: (deck: SavedDeck) => void
@@ -46,18 +48,18 @@ function groupOf(p: PoolCard): Group {
 
 const byCmc = (a: PoolCard, b: PoolCard) => a.card.cmc - b.card.cmc || a.card.name.localeCompare(b.card.name)
 
-export function BuildView({ pool, log, title, initialDeck, onDeckChange, onRestart }: Props) {
+export function BuildView({ pool, log, basicCards = [], title, initialDeck, onDeckChange, onRestart }: Props) {
   const [deckIds, setDeckIds] = useState<Set<string>>(() => new Set(initialDeck?.deckIds))
   const [basics, setBasics] = useState<Basics>(() => initialDeck?.basics ?? noBasics())
 
   useEffect(() => {
     onDeckChange?.({ deckIds: [...deckIds], basics })
   }, [deckIds, basics, onDeckChange])
-  const [tab, setTab] = useState<'build' | 'review'>('build')
+  const [tab, setTab] = useState<'build' | 'playtest' | 'review'>('build')
   const [showSuggestion, setShowSuggestion] = useState(false)
   const [copied, setCopied] = useState(false)
 
-  const deck = pool.filter((p) => deckIds.has(p.uid))
+  const deck = useMemo(() => pool.filter((p) => deckIds.has(p.uid)), [pool, deckIds])
   const side = pool.filter((p) => !deckIds.has(p.uid))
   const stats = deckStats(deck, basics)
   const suggestion = useMemo(() => autoBuild(pool), [pool])
@@ -99,21 +101,26 @@ export function BuildView({ pool, log, title, initialDeck, onDeckChange, onResta
       <header className="toolbar">
         <h2>{title}</h2>
         <div className="actions">
-          {log && (
-            <div className="tabs">
-              <button className={tab === 'build' ? 'active' : ''} onClick={() => setTab('build')}>
-                Build
-              </button>
+          <div className="tabs">
+            <button className={tab === 'build' ? 'active' : ''} onClick={() => setTab('build')}>
+              Build
+            </button>
+            <button className={tab === 'playtest' ? 'active' : ''} onClick={() => setTab('playtest')}>
+              Playtest
+            </button>
+            {log && (
               <button className={tab === 'review' ? 'active' : ''} onClick={() => setTab('review')}>
                 Pick review
               </button>
-            </div>
-          )}
+            )}
+          </div>
           <button onClick={onRestart}>New session</button>
         </div>
       </header>
 
-      {tab === 'review' && log ? (
+      {tab === 'playtest' ? (
+        <PlaytestView deck={deck} basics={basics} basicCards={basicCards} />
+      ) : tab === 'review' && log ? (
         <section className="review">
           <p>
             You matched the suggested pick on <strong>{log.length - disagreements.length}</strong> of {log.length}{' '}

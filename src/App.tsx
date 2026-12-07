@@ -7,13 +7,13 @@ import { isBasicLand, openPacks } from './lib/packs'
 import { makeRng } from './lib/rng'
 import { fetchSetPool } from './lib/scryfall'
 import * as storage from './lib/storage'
-import type { MtgSet, PoolCard } from './lib/types'
+import type { Card, MtgSet, PoolCard } from './lib/types'
 
 type Screen =
   | { kind: 'home'; error?: string }
   | { kind: 'loading'; set: MtgSet }
-  | { kind: 'draft'; set: MtgSet; state: DraftState }
-  | { kind: 'build'; set: MtgSet; mode: Mode; pool: PoolCard[]; log?: PickRecord[] }
+  | { kind: 'draft'; set: MtgSet; state: DraftState; basicCards?: Card[] }
+  | { kind: 'build'; set: MtgSet; mode: Mode; pool: PoolCard[]; log?: PickRecord[]; basicCards?: Card[] }
 
 const PRERELEASE_PACKS = 6
 
@@ -49,9 +49,9 @@ export default function App() {
         const pool = openPacks(setPool, PRERELEASE_PACKS, rng)
           .flat()
           .filter((p) => !isBasicLand(p.card))
-        setScreen({ kind: 'build', set, mode, pool })
+        setScreen({ kind: 'build', set, mode, pool, basicCards: setPool.basics })
       } else {
-        setScreen({ kind: 'draft', set, state: startDraft(setPool, rng) })
+        setScreen({ kind: 'draft', set, state: startDraft(setPool, rng), basicCards: setPool.basics })
       }
     } catch (e) {
       setScreen({ kind: 'home', error: (e as Error).message })
@@ -84,6 +84,7 @@ export default function App() {
                   mode: 'draft',
                   pool: state.picks[0].filter((p) => !isBasicLand(p.card)),
                   log: state.log,
+                  basicCards: screen.basicCards,
                 })
               : setScreen({ ...screen, state })
           }
@@ -95,6 +96,7 @@ export default function App() {
           key={screen.pool[0]?.uid}
           pool={screen.pool}
           log={screen.log}
+          basicCards={screen.basicCards}
           initialDeck={initialDeck}
           onDeckChange={saveDeck}
           title={`${screen.set.name} · ${screen.mode === 'sealed' ? 'Prerelease pool' : 'Draft pool'}`}

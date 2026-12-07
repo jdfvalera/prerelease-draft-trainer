@@ -16,6 +16,7 @@ Practice Magic: The Gathering Limited in your browser. Crack a prerelease's wort
   - live stats: card count, lands, creatures and the mana curve
   - one-click basic land suggestions based on your colored pips
   - **compare with a suggested build** to check your deck against an auto-built one
+- **Playtest:** draw sample opening hands from your deck, take London mulligans and draw for turn. Hand odds from 10,000 simulated games show average lands in your opener, keepable hands, the chance of hitting each land drop, and how often you have a 2-drop on curve.
 - **Sessions are saved:** refresh or close the tab and you pick up where you left off, mid-draft or mid-build.
 - **Copy for Arena:** exports your deck and sideboard as text.
 - **Every set:** card data and images come live from [Scryfall](https://scryfall.com), so new sets work on release day.
@@ -28,6 +29,7 @@ Practice Magic: The Gathering Limited in your browser. Crack a prerelease's wort
 | Card ratings | [`src/lib/ratings.ts`](src/lib/ratings.ts) | A heuristic based on the Limited fundamentals (bombs, removal, evasion): rarity as a power proxy plus bonuses read from the rules text. |
 | Draft bots | [`src/lib/draft.ts`](src/lib/draft.ts) | Rating + color commitment that grows over the draft + a little noise so bots behave differently. |
 | Auto-build | [`src/lib/deck.ts`](src/lib/deck.ts) | Tries every 2-color pair, takes the best 23 spells, then splits 17 lands by pips. |
+| Playtest | [`src/lib/goldfish.ts`](src/lib/goldfish.ts) | London mulligan, plus a simulation of hands on the play, checked against the exact probability math in the tests. |
 | Scryfall client | [`src/lib/scryfall.ts`](src/lib/scryfall.ts) | Uses `is:booster` when Scryfall has it and falls back to "main set, no variants" for brand-new sets. |
 
 Pack generation takes a seedable RNG, so drafts are reproducible in tests.
@@ -48,7 +50,7 @@ To refresh the test fixture: `node scripts/fetch-fixture.mjs blb`
 - [ ] Real pick-order data (e.g. 17Lands win rates) in place of the heuristic ratings
 - [x] Save sessions to localStorage so a refresh doesn't lose your draft
 - [x] Pick timer for draft pod realism
-- [ ] Goldfish mode: draw opening hands from your built deck
+- [x] Goldfish mode: draw opening hands from your built deck
 - [ ] Set-specific collation (special guests, land slot duals)
 
 ## Credits

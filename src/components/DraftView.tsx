@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react'
-import { bestPick, colorCommitment, makePick, type DraftState } from '../lib/draft'
+import { useCallback, useMemo, useState } from 'react'
+import { bestPick, colorCommitment, makePick, pickSeconds, type DraftState } from '../lib/draft'
 import { rateCard } from '../lib/ratings'
 import type { Rng } from '../lib/rng'
+import * as storage from '../lib/storage'
 import { COLORS, type PoolCard } from '../lib/types'
 import { CardView } from './CardView'
 import { ColorPips } from './ColorPips'
+import { PickTimer } from './PickTimer'
 
 interface Props {
   state: DraftState
@@ -15,7 +17,8 @@ interface Props {
 
 export function DraftView({ state, rng, onChange, onRestart }: Props) {
   const [showHints, setShowHints] = useState(false)
-  const [lastFeedback, setLastFeedback] = useState<{ chosen: PoolCard; suggested: PoolCard }>()
+  const [timerOn, setTimerOn] = useState(() => storage.load<boolean>('timer') ?? false)
+  const [lastFeedback, setLastFeedback] = useState<{ chosen: PoolCard; suggested: PoolCard; timedOut?: boolean }>()
 
   const pack = state.packs[0]
   const mine = state.picks[0]
@@ -27,6 +30,17 @@ export function DraftView({ state, rng, onChange, onRestart }: Props) {
   const pick = (card: PoolCard) => {
     setLastFeedback(card.uid === suggested.uid ? undefined : { chosen: card, suggested })
     onChange(makePick(state, card.uid, rng))
+  }
+
+  // When the clock runs out you get the suggested card, like an auto-pick.
+  const autoPick = useCallback(() => {
+    setLastFeedback({ chosen: suggested, suggested, timedOut: true })
+    onChange(makePick(state, suggested.uid, rng))
+  }, [state, suggested, rng, onChange])
+
+  const toggleTimer = (on: boolean) => {
+    setTimerOn(on)
+    storage.save('timer', on)
   }
 
   return (
@@ -41,15 +55,27 @@ export function DraftView({ state, rng, onChange, onRestart }: Props) {
             <input type="checkbox" checked={showHints} onChange={(e) => setShowHints(e.target.checked)} />
             Show hints
           </label>
+          <label className="toggle">
+            <input type="checkbox" checked={timerOn} onChange={(e) => toggleTimer(e.target.checked)} />
+            Pick timer
+          </label>
           <button onClick={onRestart}>New session</button>
         </div>
       </header>
 
-      {lastFeedback && (
+      {timerOn && <PickTimer key={state.log.length} seconds={pickSeconds(pack.length)} onExpire={autoPick} />}
+
+      {lastFeedback?.timedOut ? (
         <p className="feedback">
-          You took <strong>{lastFeedback.chosen.card.name}</strong>. The suggested pick was{' '}
-          <strong>{lastFeedback.suggested.card.name}</strong>.
+          Time's up! You were auto-picked <strong>{lastFeedback.chosen.card.name}</strong>.
         </p>
+      ) : (
+        lastFeedback && (
+          <p className="feedback">
+            You took <strong>{lastFeedback.chosen.card.name}</strong>. The suggested pick was{' '}
+            <strong>{lastFeedback.suggested.card.name}</strong>.
+          </p>
+        )
       )}
 
       <section className="card-grid">

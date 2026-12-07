@@ -8,6 +8,7 @@ Practice Magic: The Gathering Limited in your browser. Crack a prerelease's wort
 
 - **Prerelease (Sealed) mode:** open 6 Play Boosters and build from an 84-card pool.
 - **Draft mode:** 8 seats and 3 packs, with passing that alternates left, right, left. Seven bots draft for real. They grab the strongest cards early, then settle into two colors and fight over them.
+- **Pick timer (optional):** 5 seconds per card left in the pack, MTGO-style. When time runs out you get auto-picked the suggested card.
 - **Training hints:** toggle hints during a draft to see the suggested pick and every card's rating. After each pick you're told when you went against the suggestion.
 - **Pick review:** after a draft, see every pick where you and the suggestion disagreed.
 - **Deck builder:**
@@ -46,7 +47,7 @@ To refresh the test fixture: `node scripts/fetch-fixture.mjs blb`
 
 - [ ] Real pick-order data (e.g. 17Lands win rates) in place of the heuristic ratings
 - [x] Save sessions to localStorage so a refresh doesn't lose your draft
-- [ ] Pick timer for draft pod realism
+- [x] Pick timer for draft pod realism
 - [ ] Goldfish mode: draw opening hands from your built deck
 - [ ] Set-specific collation (special guests, land slot duals)
 

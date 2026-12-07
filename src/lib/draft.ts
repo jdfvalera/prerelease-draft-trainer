@@ -41,6 +41,14 @@ export function startDraft(pool: SetPool, rng: Rng = makeRng(), seats = 8, round
   }
 }
 
+/**
+ * Seconds allowed for a pick, MTGO-style: 5 seconds per card left in the
+ * pack, so the first pick of a 14-card pack gets 70s and the last gets 5s.
+ */
+export function pickSeconds(cardsInPack: number): number {
+  return Math.max(5, cardsInPack * 5)
+}
+
 /** How much each color has been invested in, weighted by card quality. */
 export function colorCommitment(picks: PoolCard[]): Record<Color, number> {
   const w: Record<Color, number> = { W: 0, U: 0, B: 0, R: 0, G: 0 }

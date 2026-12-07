@@ -420,6 +420,37 @@ footer {
   }
 }
 
+.timer {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 22px;
+  margin-bottom: 16px;
+  background: var(--panel);
+  border-radius: 11px;
+  overflow: hidden;
+}
+
+.timer-fill {
+  height: 100%;
+  background: var(--accent);
+  opacity: 0.35;
+  transition: width 0.25s linear;
+}
+
+.timer span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.timer.urgent .timer-fill {
+  background: var(--bad);
+  opacity: 0.6;
+}
+
 /* ---------- Build ---------- */
 
 .stats {

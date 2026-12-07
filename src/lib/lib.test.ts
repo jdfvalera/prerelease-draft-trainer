@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import fixture from './__fixtures__/blb.json'
 import { autoBuild, deckStats, exportDeck, noBasics, suggestBasics } from './deck'
-import { bestPick, makePick, startDraft, topColors } from './draft'
+import { bestPick, makePick, pickSeconds, startDraft, topColors } from './draft'
 import { isBasicLand, openPack, openPacks } from './packs'
 import { isRemoval, rateCard, rulesText } from './ratings'
 import { makeRng } from './rng'
@@ -99,6 +99,13 @@ describe('draft', () => {
     const next = makePick(restored, restored.packs[0][0].uid, rng)
     expect(next.picks[0]).toHaveLength(21)
     expect(JSON.stringify(state).length).toBeLessThan(2_000_000) // fits comfortably in localStorage
+  })
+
+  it('gives less time as the pack shrinks', () => {
+    expect(pickSeconds(14)).toBe(70)
+    expect(pickSeconds(2)).toBe(10)
+    expect(pickSeconds(1)).toBe(5)
+    expect(pickSeconds(0)).toBe(5)
   })
 
   it('rejects a card that is not in your pack', () => {

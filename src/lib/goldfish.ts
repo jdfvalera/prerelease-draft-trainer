@@ -30,42 +30,6 @@ export function shuffle<T>(items: readonly T[], rng: Rng): T[] {
   return a
 }
 
-export interface Game {
-  library: PoolCard[]
-  hand: PoolCard[]
-  mulligans: number
-  /** London mulligan: cards still to put on the bottom before keeping. */
-  toBottom: number
-  drawn: number
-}
-
-export function newGame(cards: PoolCard[], rng: Rng = makeRng(), mulligans = 0): Game {
-  const library = shuffle(cards, rng)
-  return { library: library.slice(7), hand: library.slice(0, 7), mulligans, toBottom: mulligans, drawn: 0 }
-}
-
-/** London mulligan: shuffle everything back, draw 7, then bottom one card per mulligan. */
-export function mulligan(game: Game, rng: Rng = makeRng()): Game {
-  if (game.mulligans >= 6) return game
-  return newGame([...game.hand, ...game.library], rng, game.mulligans + 1)
-}
-
-export function putOnBottom(game: Game, uid: string): Game {
-  const card = game.hand.find((c) => c.uid === uid)
-  if (!card || game.toBottom <= 0) return game
-  return {
-    ...game,
-    hand: game.hand.filter((c) => c.uid !== uid),
-    library: [...game.library, card],
-    toBottom: game.toBottom - 1,
-  }
-}
-
-export function draw(game: Game): Game {
-  if (!game.library.length || game.toBottom > 0) return game
-  return { ...game, hand: [...game.hand, game.library[0]], library: game.library.slice(1), drawn: game.drawn + 1 }
-}
-
 export interface HandStats {
   trials: number
   averageLands: number

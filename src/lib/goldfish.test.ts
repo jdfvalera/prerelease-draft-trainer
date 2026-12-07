@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { noBasics } from './deck'
-import { buildLibrary, draw, mulligan, newGame, putOnBottom, simulateHands } from './goldfish'
+import { buildLibrary, simulateHands } from './goldfish'
 import { makeRng } from './rng'
 import type { Card, PoolCard } from './types'
 
@@ -23,27 +23,6 @@ describe('goldfish', () => {
     const forest = { id: 'real', name: 'Forest', type_line: 'Basic Land — Forest' } as Card
     const lib = buildLibrary([], { ...noBasics(), G: 2 }, [forest])
     expect(lib.every((p) => p.card.id === 'real')).toBe(true)
-  })
-
-  it('deals 7 and draws one at a time', () => {
-    let g = newGame(library, makeRng(1))
-    expect(g.hand).toHaveLength(7)
-    expect(g.library).toHaveLength(33)
-    g = draw(g)
-    expect(g.hand).toHaveLength(8)
-    expect(g.drawn).toBe(1)
-  })
-
-  it('London mulligans: draw 7, bottom one per mulligan', () => {
-    let g = mulligan(mulligan(newGame(library, makeRng(2)), makeRng(3)), makeRng(4))
-    expect(g.hand).toHaveLength(7)
-    expect(g.toBottom).toBe(2)
-    expect(draw(g)).toBe(g) // can't draw until you've bottomed
-    g = putOnBottom(g, g.hand[0].uid)
-    g = putOnBottom(g, g.hand[0].uid)
-    expect(g.hand).toHaveLength(5)
-    expect(g.toBottom).toBe(0)
-    expect(g.hand.length + g.library.length).toBe(40)
   })
 
   it('matches the hypergeometric average for lands in hand', () => {

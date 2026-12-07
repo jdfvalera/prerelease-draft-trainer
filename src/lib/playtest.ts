@@ -85,13 +85,20 @@ export function findCard(t: Table, id: string): { zone: ZoneId; card: PlayCard }
   return undefined
 }
 
+/** How auto-placed cards are spaced, in percent of the battlefield: depends on screen and card size. */
+export interface Layout {
+  perRow: number
+  step: number
+}
+export const DEFAULT_LAYOUT: Layout = { perRow: 10, step: 9.8 }
+
 /** Where a card lands if you play it without dragging: lands along the bottom, spells along the top. */
-export function autoPosition(t: Table, card: Card): { x: number; y: number } {
+export function autoPosition(t: Table, card: Card, layout: Layout = DEFAULT_LAYOUT): { x: number; y: number } {
   const land = isLandCard(card)
   const lane = t.zones.battlefield.filter((c) => isLandCard(c.card) === land && !c.token)
   const n = lane.length
-  const perRow = 10
-  return { x: 1 + (n % perRow) * 9.8, y: land ? 62 - Math.floor(n / perRow) * 8 : 4 + Math.floor(n / perRow) * 8 }
+  const { perRow, step } = layout
+  return { x: 1 + (n % perRow) * step, y: land ? 62 - Math.floor(n / perRow) * 8 : 4 + Math.floor(n / perRow) * 8 }
 }
 
 const updateCard = (t: Table, id: string, fn: (c: PlayCard) => PlayCard): Table => {
@@ -108,7 +115,7 @@ function drawCards(t: Table, n: number): Table {
   }
 }
 
-function move(t: Table, a: Extract<Action, { type: 'move' }>): Table {
+function move(t: Table, a: Extract<Action, { type: 'move' }>, layout: Layout): Table {
   const found = findCard(t, a.id)
   if (!found) return t
   const { zone: from, card } = found
@@ -122,7 +129,7 @@ function move(t: Table, a: Extract<Action, { type: 'move' }>): Table {
 
   let toBottom = t.toBottom
   if (a.to === 'battlefield') {
-    const pos = a.x !== undefined && a.y !== undefined ? { x: a.x, y: a.y } : autoPosition({ ...t, zones: without }, card.card)
+    const pos = a.x !== undefined && a.y !== undefined ? { x: a.x, y: a.y } : autoPosition({ ...t, zones: without }, card.card, layout)
     moved.x = pos.x
     moved.y = pos.y
   }
@@ -139,12 +146,12 @@ function move(t: Table, a: Extract<Action, { type: 'move' }>): Table {
   return { ...t, toBottom, zones: { ...without, [a.to]: dest } }
 }
 
-export function reduce(t: Table, a: Action, rng: Rng = makeRng()): Table {
+export function reduce(t: Table, a: Action, rng: Rng = makeRng(), layout: Layout = DEFAULT_LAYOUT): Table {
   switch (a.type) {
     case 'draw':
       return t.toBottom > 0 ? t : drawCards(t, a.n ?? 1)
     case 'move':
-      return move(t, a)
+      return move(t, a, layout)
     case 'tap':
       return updateCard(t, a.id, (c) => ({ ...c, tapped: !c.tapped }))
     case 'untapAll':

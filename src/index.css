@@ -115,6 +115,7 @@ button.active {
 
 .set-picker {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   margin-bottom: 20px;
 }
@@ -982,6 +983,7 @@ footer {
 .bf-card {
   position: absolute;
   width: 84px;
+  touch-action: none;
   cursor: grab;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
@@ -1019,6 +1021,8 @@ footer {
   flex: 0 0 110px;
   width: 110px;
   cursor: pointer;
+  /* Swipe sideways to scroll your hand; drag up or down to move a card. */
+  touch-action: pan-x;
   transition: transform 0.12s ease;
 }
 
@@ -1105,6 +1109,7 @@ footer {
 .pile-card {
   width: 64px;
   padding: 0;
+  touch-action: none;
   border: 0;
   background: var(--panel-2);
 }
@@ -1228,6 +1233,34 @@ kbd {
   cursor: grab;
 }
 
+/* No iOS "save image" callout when long-pressing a card. */
+.playtest img {
+  -webkit-touch-callout: none;
+}
+
+/* The card under your finger during a touch drag. */
+.drag-ghost {
+  position: fixed;
+  z-index: 70;
+  pointer-events: none;
+  transition: none;
+  transform: rotate(-4deg) scale(1.05);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+}
+
+.modal-backdrop.zoom {
+  z-index: 60;
+  cursor: zoom-out;
+}
+
+.zoom-card {
+  width: min(400px, 88vw);
+  max-height: 85vh;
+  object-fit: contain;
+  border-radius: 4.75% / 3.5%;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+}
+
 /* While a card is dragged out of the viewer, let drops fall through to the table. */
 .modal-backdrop.dragging {
   opacity: 0;
@@ -1253,19 +1286,86 @@ kbd {
 }
 
 @media (max-width: 800px) {
+  .playtest-bar {
+    gap: 6px;
+  }
+  .playtest-bar button {
+    padding: 5px 9px;
+    font-size: 13px;
+  }
   .table {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  /* Piles above the battlefield so the battlefield and your hand sit together. */
+  .side {
+    order: -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
   }
   .battlefield {
-    height: 420px;
+    height: min(380px, 52vh);
   }
-  .side {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .bf-card {
+    width: 56px; /* bfCardWidth() in PlaytestView */
   }
   .preview {
     display: none;
   }
   .pile {
-    grid-template-columns: 1fr;
+    grid-template-columns: 38px minmax(0, 1fr);
+    gap: 6px;
+    padding: 4px;
+  }
+  .pile-card {
+    width: 38px;
+  }
+  .pile-info {
+    font-size: 12px;
+  }
+  .pile-actions button {
+    padding: 2px 5px;
+    font-size: 11px;
+  }
+  /* Keep your hand on screen while you scroll the table. */
+  .hand-zone {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    min-height: 128px;
+    margin-top: 8px;
+    padding: 20px 8px 8px;
+    box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.45);
+  }
+  .hand-card {
+    flex-basis: 78px;
+    width: 78px;
+  }
+  .hand-card:hover {
+    transform: none;
+  }
+  /* On phones the card menu is a bottom sheet so it never runs off screen. */
+  .context-menu {
+    left: 8px !important;
+    right: 8px;
+    top: auto !important;
+    bottom: 8px;
+    max-height: 70vh;
+    overflow-y: auto;
+    grid-template-columns: 1fr 1fr;
+  }
+  .context-menu strong,
+  .context-menu hr {
+    grid-column: 1 / -1;
+  }
+  .context-menu button {
+    padding: 10px;
+  }
+  .viewer-grid {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 8px;
+  }
+  .viewer-actions button {
+    padding: 4px 7px;
   }
 }

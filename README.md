@@ -1,0 +1,56 @@
+# Prerelease Trainer
+
+Practice Magic: The Gathering Limited in your browser. Crack a prerelease's worth of packs from any set, or draft against seven bots, then build a 40-card deck.
+
+**▶ Try it: https://jdfvalera.github.io/prerelease-trainer/**
+
+## Features
+
+- **Prerelease (Sealed) mode:** open 6 Play Boosters and build from an 84-card pool.
+- **Draft mode:** 8 seats and 3 packs, with passing that alternates left, right, left. Seven bots draft for real. They grab the strongest cards early, then settle into two colors and fight over them.
+- **Training hints:** toggle hints during a draft to see the suggested pick and every card's rating. After each pick you're told when you went against the suggestion.
+- **Pick review:** after a draft, see every pick where you and the suggestion disagreed.
+- **Deck builder:**
+  - your deck is laid out in piles by mana value
+  - live stats: card count, lands, creatures and the mana curve
+  - one-click basic land suggestions based on your colored pips
+  - **compare with a suggested build** to check your deck against an auto-built one
+- **Copy for Arena:** exports your deck and sideboard as text.
+- **Every set:** card data and images come live from [Scryfall](https://scryfall.com), so new sets work on release day.
+
+## How it works
+
+| Piece | File | Notes |
+| --- | --- | --- |
+| Pack collation | [`src/lib/packs.ts`](src/lib/packs.ts) | An approximation of a Play Booster: 7C / 3U / 1 R-or-M (mythic 1 in 8) / wildcard / foil wildcard / basic land. |
+| Card ratings | [`src/lib/ratings.ts`](src/lib/ratings.ts) | A heuristic based on the Limited fundamentals (bombs, removal, evasion): rarity as a power proxy plus bonuses read from the rules text. |
+| Draft bots | [`src/lib/draft.ts`](src/lib/draft.ts) | Rating + color commitment that grows over the draft + a little noise so bots behave differently. |
+| Auto-build | [`src/lib/deck.ts`](src/lib/deck.ts) | Tries every 2-color pair, takes the best 23 spells, then splits 17 lands by pips. |
+| Scryfall client | [`src/lib/scryfall.ts`](src/lib/scryfall.ts) | Uses `is:booster` when Scryfall has it and falls back to "main set, no variants" for brand-new sets. |
+
+Pack generation takes a seedable RNG, so drafts are reproducible in tests.
+
+## Development
+
+```sh
+npm install
+npm run dev      # http://localhost:5173
+npm test         # vitest (runs offline against a saved Bloomburrow fixture)
+npm run lint
+```
+
+To refresh the test fixture: `node scripts/fetch-fixture.mjs blb`
+
+## Roadmap
+
+- [ ] Real pick-order data (e.g. 17Lands win rates) in place of the heuristic ratings
+- [ ] Save sessions to localStorage so a refresh doesn't lose your draft
+- [ ] Pick timer for draft pod realism
+- [ ] Goldfish mode: draw opening hands from your built deck
+- [ ] Set-specific collation (special guests, land slot duals)
+
+## Credits
+
+Card data and images © Wizards of the Coast, provided by [Scryfall](https://scryfall.com). Prerelease Trainer is unofficial Fan Content permitted under the Wizards of the Coast Fan Content Policy. It is not approved or endorsed by Wizards, and portions of the materials used are property of Wizards of the Coast. © Wizards of the Coast LLC.
+
+MIT licensed.

@@ -1,0 +1,125 @@
+import { describe, expect, it } from 'vitest'
+import fixture from './__fixtures__/blb.json'
+import { autoBuild, deckStats, exportDeck, noBasics, suggestBasics } from './deck'
+import { bestPick, makePick, startDraft, topColors } from './draft'
+import { isBasicLand, openPack, openPacks } from './packs'
+import { isRemoval, rateCard, rulesText } from './ratings'
+import { makeRng } from './rng'
+import type { Card, PoolCard, Rarity, SetPool } from './types'
+
+function loadPool(): SetPool {
+  const cards = fixture.cards as Card[]
+  const byRarity: Record<Rarity, Card[]> = { common: [], uncommon: [], rare: [], mythic: [] }
+  for (const c of cards) byRarity[c.rarity].push(c)
+  return { set: fixture.set, byRarity, basics: fixture.basics as Card[] }
+}
+
+const pool = loadPool()
+const byName = (name: string) => (fixture.cards as Card[]).find((c) => c.name === name)!
+
+describe('packs', () => {
+  it('builds a 14-card play booster', () => {
+    const pack = openPack(pool, makeRng(1))
+    expect(pack).toHaveLength(14)
+    expect(pack.filter((p) => p.foil)).toHaveLength(1)
+    expect(isBasicLand(pack[pack.length - 1].card)).toBe(true)
+    expect(['rare', 'mythic']).toContain(pack[0].card.rarity)
+  })
+
+  it('has no duplicate commons within a pack', () => {
+    for (let seed = 0; seed < 50; seed++) {
+      const commons = openPack(pool, makeRng(seed)).slice(4, 11).map((p) => p.card.name)
+      expect(new Set(commons).size).toBe(commons.length)
+    }
+  })
+
+  it('opens a prerelease worth of packs with unique uids', () => {
+    const cards = openPacks(pool, 6, makeRng(2)).flat()
+    expect(cards).toHaveLength(84)
+    expect(new Set(cards.map((c) => c.uid)).size).toBe(84)
+  })
+
+  it('is reproducible with a seed', () => {
+    const a = openPack(pool, makeRng(42)).map((p) => p.card.name)
+    const b = openPack(pool, makeRng(42)).map((p) => p.card.name)
+    expect(a).toEqual(b)
+  })
+})
+
+describe('ratings', () => {
+  it('recognizes removal', () => {
+    expect(isRemoval(rulesText(byName('Polliwallop')))).toBe(true)
+    expect(isRemoval(rulesText(byName('Sonar Strike')))).toBe(true)
+  })
+
+  it('rates removal above vanilla filler at the same rarity', () => {
+    expect(rateCard(byName('Sonar Strike'))).toBeGreaterThan(rateCard(byName('Treetop Sentries')))
+  })
+
+  it('rates basics at zero', () => {
+    expect(rateCard(pool.basics[0])).toBe(0)
+  })
+})
+
+describe('draft', () => {
+  it('runs a full 8-seat, 3-round draft', () => {
+    const rng = makeRng(7)
+    let state = startDraft(pool, rng)
+    let guard = 0
+    while (!state.done && guard++ < 100) {
+      state = makePick(state, bestPick(state.packs[0], state.picks[0]).uid, rng)
+    }
+    expect(state.done).toBe(true)
+    for (const picks of state.picks) expect(picks).toHaveLength(42)
+    expect(state.log).toHaveLength(42)
+    // Every pick followed the suggestion, so the log should agree.
+    expect(state.log.every((l) => l.chosen.uid === l.suggested.uid)).toBe(true)
+    expect(state.log[14]).toMatchObject({ round: 1, pick: 1 })
+  })
+
+  it('bots settle into a lane', () => {
+    const rng = makeRng(11)
+    let state = startDraft(pool, rng)
+    while (!state.done) state = makePick(state, state.packs[0][0].uid, rng)
+    for (const picks of state.picks.slice(1)) {
+      const lane = topColors(picks)
+      const colored = picks.filter((p) => p.card.colors?.length)
+      const inLane = colored.filter((p) => p.card.colors!.every((c) => lane.includes(c)))
+      // Late picks in each pack are forced leftovers, so allow some slack.
+      expect(inLane.length / colored.length).toBeGreaterThan(0.65)
+    }
+  })
+
+  it('rejects a card that is not in your pack', () => {
+    const state = startDraft(pool, makeRng(3))
+    expect(() => makePick(state, 'nope')).toThrow()
+  })
+})
+
+describe('deck building', () => {
+  const sealed: PoolCard[] = openPacks(pool, 6, makeRng(5)).flat()
+
+  it('auto-builds a legal 40-card two-color deck', () => {
+    const build = autoBuild(sealed)
+    const stats = deckStats(build.deck, build.basics)
+    expect(build.colors).toHaveLength(2)
+    expect(stats.total).toBe(40)
+    expect(stats.lands).toBe(17)
+    for (const p of build.deck) {
+      expect(p.card.colors?.every((c) => build.colors.includes(c)) ?? true).toBe(true)
+    }
+  })
+
+  it('splits basics by pips', () => {
+    const deck = [byName('Sonar Strike'), byName('Treetop Sentries')].map((card, i) => ({ uid: String(i), card, foil: false }))
+    const basics = suggestBasics(deck)
+    expect(basics.W + basics.G).toBe(17)
+    expect(basics.U + basics.B + basics.R).toBe(0)
+  })
+
+  it('exports Arena-style text', () => {
+    const deck = [{ uid: '1', card: byName('Sonar Strike'), foil: false }]
+    const text = exportDeck(deck, { ...noBasics(), W: 16 }, [])
+    expect(text).toBe('Deck\n1 Sonar Strike\n16 Plains\n\nSideboard')
+  })
+})

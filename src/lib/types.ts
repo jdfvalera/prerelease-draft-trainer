@@ -1,0 +1,57 @@
+export type Color = 'W' | 'U' | 'B' | 'R' | 'G'
+export const COLORS: Color[] = ['W', 'U', 'B', 'R', 'G']
+export const COLOR_NAMES: Record<Color, string> = {
+  W: 'White',
+  U: 'Blue',
+  B: 'Black',
+  R: 'Red',
+  G: 'Green',
+}
+
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'mythic'
+
+/** The subset of a Scryfall card object we use. */
+export interface Card {
+  id: string
+  name: string
+  set: string
+  rarity: Rarity
+  mana_cost?: string
+  cmc: number
+  type_line: string
+  oracle_text?: string
+  colors?: Color[]
+  color_identity: Color[]
+  power?: string
+  toughness?: string
+  image_uris?: { small: string; normal: string }
+  card_faces?: {
+    name: string
+    mana_cost?: string
+    type_line?: string
+    oracle_text?: string
+    colors?: Color[]
+    image_uris?: { small: string; normal: string }
+  }[]
+}
+
+export interface MtgSet {
+  code: string
+  name: string
+  released_at: string
+  set_type: string
+  icon_svg_uri: string
+}
+
+/** A card instance in a pack/pool. `uid` is unique even for duplicate printings. */
+export interface PoolCard {
+  uid: string
+  card: Card
+  foil: boolean
+}
+
+export interface SetPool {
+  set: MtgSet
+  byRarity: Record<Rarity, Card[]>
+  basics: Card[]
+}

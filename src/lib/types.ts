@@ -24,15 +24,22 @@ export interface Card {
   color_identity: Color[]
   power?: string
   toughness?: string
-  image_uris?: { small: string; normal: string }
+  artist?: string
+  image_uris?: CardImages
   card_faces?: {
     name: string
     mana_cost?: string
     type_line?: string
     oracle_text?: string
     colors?: Color[]
-    image_uris?: { small: string; normal: string }
+    image_uris?: CardImages
   }[]
+}
+
+export interface CardImages {
+  small: string
+  normal: string
+  art_crop?: string
 }
 
 export interface MtgSet {

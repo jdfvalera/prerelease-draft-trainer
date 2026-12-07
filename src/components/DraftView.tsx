@@ -7,17 +7,19 @@ import { COLORS, type MtgSet, type PoolCard } from '../lib/types'
 import { CardView } from './CardView'
 import { ColorPips } from './ColorPips'
 import { PackOpening } from './PackOpening'
+import type { WrapperArt } from '../lib/wrapper'
 import { PickTimer } from './PickTimer'
 
 interface Props {
   set: MtgSet
+  wrapperArt?: WrapperArt[]
   state: DraftState
   rng: Rng
   onChange: (s: DraftState) => void
   onRestart: () => void
 }
 
-export function DraftView({ set, state, rng, onChange, onRestart }: Props) {
+export function DraftView({ set, wrapperArt, state, rng, onChange, onRestart }: Props) {
   const [showHints, setShowHints] = useState(false)
   // Rip open your own pack at the start of each round.
   const [openedRound, setOpenedRound] = useState(() => (state.log.some((l) => l.round === state.round) ? state.round : -1))
@@ -53,6 +55,8 @@ export function DraftView({ set, state, rng, onChange, onRestart }: Props) {
         key={state.round}
         set={set}
         packs={[pack]}
+        wrapperArt={wrapperArt}
+        variant={state.round}
         doneLabel="Start picking"
         onDone={() => setOpenedRound(state.round)}
       />

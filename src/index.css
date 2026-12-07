@@ -656,15 +656,59 @@ footer {
   transform: translateY(-6px) rotate(-1.5deg);
 }
 
+.booster {
+  --wrapper: linear-gradient(160deg, #3b2a6b 0%, #1f4d7a 45%, #c0563a 100%);
+}
+
 .booster-top,
 .booster-body {
   position: absolute;
   left: 0;
   right: 0;
   display: block;
+  overflow: hidden;
   background:
     radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.35), transparent 45%),
-    linear-gradient(160deg, #3b2a6b 0%, #1f4d7a 45%, #c0563a 100%);
+    var(--wrapper);
+}
+
+/* Featured card art fills the front, with a foil sheen and a scrim for the logo. */
+.booster.has-art .booster-body {
+  background:
+    linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.22) 45%, transparent 60%),
+    linear-gradient(180deg, transparent 45%, rgba(0, 0, 0, 0.85) 88%),
+    var(--wrapper-art) center 25% / cover no-repeat,
+    var(--wrapper);
+  align-content: end;
+  padding-bottom: 34px;
+}
+
+.booster.has-art .booster-top {
+  box-shadow: inset 0 -12px 18px rgba(0, 0, 0, 0.35);
+}
+
+.booster-label {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.booster.has-art .booster-icon {
+  width: 56px;
+  height: 56px;
+}
+
+.booster-credit {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 14px;
+  font-size: 9px;
+  opacity: 0.7;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .booster-top {

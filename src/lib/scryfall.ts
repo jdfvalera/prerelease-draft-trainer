@@ -1,4 +1,4 @@
-import type { Card, MtgSet, Rarity, SetPool } from './types'
+import type { Card, CardImages, MtgSet, Rarity, SetPool } from './types'
 
 const API = 'https://api.scryfall.com'
 const LIMITED_SET_TYPES = new Set(['expansion', 'core', 'draft_innovation', 'masters'])
@@ -74,7 +74,7 @@ export async function fetchSetPool(set: MtgSet): Promise<SetPool> {
  * each; a draft holds 336 cards and gets saved to localStorage.
  */
 export function slimCard(c: Card): Card {
-  const images = (i?: { small: string; normal: string }) => (i ? { small: i.small, normal: i.normal } : undefined)
+  const images = (i?: CardImages) => (i ? { small: i.small, normal: i.normal, art_crop: i.art_crop } : undefined)
   return {
     id: c.id,
     name: c.name,
@@ -88,6 +88,7 @@ export function slimCard(c: Card): Card {
     color_identity: c.color_identity,
     power: c.power,
     toughness: c.toughness,
+    artist: c.artist,
     image_uris: images(c.image_uris),
     card_faces: c.card_faces?.map((f) => ({
       name: f.name,

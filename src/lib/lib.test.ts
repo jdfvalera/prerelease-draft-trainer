@@ -5,6 +5,7 @@ import { bestPick, makePick, pickSeconds, startDraft, topColors } from './draft'
 import { collationFor, DRAFT_BOOSTER, MASTERS_DRAFT_BOOSTER, openPack, openPacks, packSize, PLAY_BOOSTER } from './packs'
 import { isRemoval, rateCard, rulesText } from './ratings'
 import { makeRng } from './rng'
+import { pickWrapperArt } from './wrapper'
 import type { Card, PoolCard, Rarity, SetPool } from './types'
 
 function loadPool(): SetPool {
@@ -171,5 +172,42 @@ describe('deck building', () => {
     const deck = [{ uid: '1', card: byName('Sonar Strike'), foil: false }]
     const text = exportDeck(deck, { ...noBasics(), W: 16 }, [])
     expect(text).toBe('Deck\n1 Sonar Strike\n16 Plains\n\nSideboard')
+  })
+})
+
+describe('wrapper art', () => {
+  const withArt = (name: string, rarity: Rarity, type_line: string): Card => ({
+    id: name,
+    name,
+    set: 'tst',
+    rarity,
+    cmc: 3,
+    type_line,
+    color_identity: ['G'],
+    colors: ['G'],
+    artist: 'Someone',
+    image_uris: { small: 's', normal: 'n', art_crop: `art/${name}` },
+  })
+  const artPool: SetPool = {
+    set: { code: 'tst', name: 'Test', released_at: '2025-01-01', set_type: 'expansion', icon_svg_uri: '' },
+    byRarity: {
+      common: [],
+      uncommon: [],
+      rare: [withArt('Rare A', 'rare', 'Creature'), withArt('Rare B', 'rare', 'Creature')],
+      mythic: [withArt('Mythic Legend', 'mythic', 'Legendary Creature — Elk'), withArt('Mythic Spell', 'mythic', 'Sorcery')],
+    },
+    basics: [],
+  }
+
+  it('prefers legendary mythics, then mythics, then rares', () => {
+    const art = pickWrapperArt(artPool, 3)
+    expect(art.map((a) => a.cardName).slice(0, 2)).toEqual(['Mythic Legend', 'Mythic Spell'])
+    expect(art[2].cardName).toMatch(/^Rare/)
+    expect(art[0]).toMatchObject({ url: 'art/Mythic Legend', artist: 'Someone', colors: ['G'] })
+  })
+
+  it('is stable for a set and skips cards without art', () => {
+    expect(pickWrapperArt(artPool)).toEqual(pickWrapperArt(artPool))
+    expect(pickWrapperArt(pool)).toEqual([]) // the offline fixture has no images
   })
 })

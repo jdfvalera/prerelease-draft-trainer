@@ -8,13 +8,14 @@ import { isBasicLand, openPacks } from './lib/packs'
 import { makeRng } from './lib/rng'
 import { fetchSetPool } from './lib/scryfall'
 import * as storage from './lib/storage'
+import { pickWrapperArt, type WrapperArt } from './lib/wrapper'
 import type { Card, MtgSet, PoolCard } from './lib/types'
 
 type Screen =
   | { kind: 'home'; error?: string }
   | { kind: 'loading'; set: MtgSet }
-  | { kind: 'opening'; set: MtgSet; packs: PoolCard[][]; basicCards?: Card[] }
-  | { kind: 'draft'; set: MtgSet; state: DraftState; basicCards?: Card[] }
+  | { kind: 'opening'; set: MtgSet; packs: PoolCard[][]; basicCards?: Card[]; wrapperArt?: WrapperArt[] }
+  | { kind: 'draft'; set: MtgSet; state: DraftState; basicCards?: Card[]; wrapperArt?: WrapperArt[] }
   | { kind: 'build'; set: MtgSet; mode: Mode; pool: PoolCard[]; log?: PickRecord[]; basicCards?: Card[] }
 
 const PRERELEASE_PACKS = 6
@@ -49,9 +50,15 @@ export default function App() {
       if (setPool.byRarity.common.length < 20) throw new Error(`${set.name} doesn't have enough cards to open packs.`)
       if (mode === 'sealed') {
         const packs = openPacks(setPool, PRERELEASE_PACKS, rng)
-        setScreen({ kind: 'opening', set, packs, basicCards: setPool.basics })
+        setScreen({ kind: 'opening', set, packs, basicCards: setPool.basics, wrapperArt: pickWrapperArt(setPool) })
       } else {
-        setScreen({ kind: 'draft', set, state: startDraft(setPool, rng), basicCards: setPool.basics })
+        setScreen({
+          kind: 'draft',
+          set,
+          state: startDraft(setPool, rng),
+          basicCards: setPool.basics,
+          wrapperArt: pickWrapperArt(setPool),
+        })
       }
     } catch (e) {
       setScreen({ kind: 'home', error: (e as Error).message })
@@ -75,6 +82,7 @@ export default function App() {
         <PackOpening
           set={screen.set}
           packs={screen.packs}
+          wrapperArt={screen.wrapperArt}
           doneLabel="Build your deck"
           onDone={() =>
             setScreen({
@@ -91,6 +99,7 @@ export default function App() {
       return (
         <DraftView
           set={screen.set}
+          wrapperArt={screen.wrapperArt}
           state={screen.state}
           rng={rng}
           onRestart={home}

@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { collationFor } from '../lib/packs'
 import type { MtgSet, PoolCard } from '../lib/types'
+import { wrapperGradient, type WrapperArt } from '../lib/wrapper'
 import { CardView } from './CardView'
 
 interface Props {
@@ -9,6 +10,10 @@ interface Props {
   /** Label for the button shown after the last pack, e.g. "Build your deck". */
   doneLabel: string
   onDone: () => void
+  /** Featured art for the wrapper; rotates pack by pack. */
+  wrapperArt?: WrapperArt[]
+  /** Which wrapper design to start on (e.g. the draft round). */
+  variant?: number
 }
 
 type Phase = 'sealed' | 'tearing' | 'revealed'
@@ -23,11 +28,15 @@ function revealOrder(pack: PoolCard[]): PoolCard[] {
 
 const isHit = (p: PoolCard) => p.card.rarity === 'rare' || p.card.rarity === 'mythic'
 
-export function PackOpening({ set, packs, doneLabel, onDone }: Props) {
+export function PackOpening({ set, packs, doneLabel, onDone, wrapperArt = [], variant = 0 }: Props) {
   const [index, setIndex] = useState(0)
   const [phase, setPhase] = useState<Phase>('sealed')
   const pack = revealOrder(packs[index])
   const last = index === packs.length - 1
+  const art = wrapperArt.length ? wrapperArt[(variant + index) % wrapperArt.length] : undefined
+  const wrapperStyle = art
+    ? ({ '--wrapper': wrapperGradient(art.colors), '--wrapper-art': `url("${art.url}")` } as CSSProperties)
+    : undefined
 
   useEffect(() => {
     if (phase !== 'tearing') return
@@ -55,7 +64,8 @@ export function PackOpening({ set, packs, doneLabel, onDone }: Props) {
         <div className="pack-stage">
           <button
             type="button"
-            className={`booster ${phase}`}
+            className={`booster ${phase} ${art ? 'has-art' : ''}`}
+            style={wrapperStyle}
             onClick={() => setPhase('tearing')}
             disabled={phase === 'tearing'}
             aria-label="Tear open the pack"
@@ -64,11 +74,14 @@ export function PackOpening({ set, packs, doneLabel, onDone }: Props) {
               <span className="crimp" />
             </span>
             <span className="booster-body" aria-hidden="true">
-              <img src={set.icon_svg_uri} alt="" className="booster-icon" />
-              <span className="booster-name">{set.name}</span>
-              <span className="booster-kind">
-                {collationFor(set).name} · {packs[index].length} cards
+              <span className="booster-label">
+                <img src={set.icon_svg_uri} alt="" className="booster-icon" />
+                <span className="booster-name">{set.name}</span>
+                <span className="booster-kind">
+                  {collationFor(set).name} · {packs[index].length} cards
+                </span>
               </span>
+              {art && <span className="booster-credit">{art.cardName} · Art by {art.artist ?? 'unknown'}</span>}
               <span className="crimp bottom" />
             </span>
           </button>

@@ -1,8 +1,8 @@
-# Prerelease Trainer
+# Prerelease & Draft Trainer
 
 Practice Magic: The Gathering Limited in your browser. Crack a prerelease's worth of packs from any set, or draft against seven bots, then build a 40-card deck.
 
-**▶ Try it: https://jdfvalera.github.io/prerelease-trainer/**
+**▶ Try it: https://jdfvalera.github.io/prerelease-draft-trainer/**
 
 ## Features
 
@@ -55,6 +55,6 @@ To refresh the test fixture: `node scripts/fetch-fixture.mjs blb`
 
 ## Credits
 
-Card data and images © Wizards of the Coast, provided by [Scryfall](https://scryfall.com). Prerelease Trainer is unofficial Fan Content permitted under the Wizards of the Coast Fan Content Policy. It is not approved or endorsed by Wizards, and portions of the materials used are property of Wizards of the Coast. © Wizards of the Coast LLC.
+Card data and images © Wizards of the Coast, provided by [Scryfall](https://scryfall.com). Prerelease & Draft Trainer is unofficial Fan Content permitted under the Wizards of the Coast Fan Content Policy. It is not approved or endorsed by Wizards, and portions of the materials used are property of Wizards of the Coast. © Wizards of the Coast LLC.
 
 MIT licensed.

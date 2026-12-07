@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs'
 
 const code = process.argv[2] ?? 'blb'
-const headers = { Accept: 'application/json', 'User-Agent': 'prerelease-trainer/0.1' }
+const headers = { Accept: 'application/json', 'User-Agent': 'prerelease-draft-trainer/0.1' }
 const KEEP = ['id', 'name', 'set', 'rarity', 'mana_cost', 'cmc', 'type_line', 'oracle_text', 'colors', 'color_identity', 'power', 'toughness']
 
 async function searchAll(q) {

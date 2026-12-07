@@ -27,7 +27,7 @@ export function Home({ onStart, error }: Props) {
 
   return (
     <main className="home">
-      <h1>Prerelease Trainer</h1>
+      <h1>Prerelease &amp; Draft Trainer</h1>
       <p className="lede">
         Crack packs from any set and practice building Limited decks before you sit down at the store.
       </p>

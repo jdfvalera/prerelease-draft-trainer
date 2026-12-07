@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fetchDraftableSets } from '../lib/scryfall'
 import type { MtgSet } from '../lib/types'
+import { MIN_SET_CARDS, daysUntil, formatDate, isUpcoming } from '../lib/upcoming'
 
 export type Mode = 'sealed' | 'draft'
 
@@ -18,12 +19,17 @@ export function Home({ onStart, error }: Props) {
     fetchDraftableSets()
       .then((s) => {
         setSets(s)
-        setCode(s[0]?.code ?? '')
+        // Default to the newest set you can open: an upcoming set only once enough of it is revealed.
+        setCode((s.find((x) => !isUpcoming(x) || (x.card_count ?? 0) >= MIN_SET_CARDS) ?? s[0])?.code ?? '')
       })
       .catch((e: Error) => setLoadError(e.message))
   }, [])
 
   const set = sets.find((s) => s.code === code)
+  const upcoming = set && isUpcoming(set)
+  // Mid-preview sets with only a handful of cards can't fill packs; don't let them start.
+  const tooEarly = upcoming && (set.card_count ?? 0) < MIN_SET_CARDS
+  const canStart = set && !tooEarly
 
   return (
     <main className="home">
@@ -40,19 +46,29 @@ export function Home({ onStart, error }: Props) {
             {!sets.length && <option>{loadError ? 'Could not reach Scryfall' : 'Loading sets…'}</option>}
             {sets.map((s) => (
               <option key={s.code} value={s.code}>
-                {s.name} ({s.code.toUpperCase()}) · {s.released_at.slice(0, 4)}
+                {s.name} ({s.code.toUpperCase()}) ·{' '}
+                {isUpcoming(s) ? `Upcoming, ${formatDate(s.released_at)}` : s.released_at.slice(0, 4)}
               </option>
             ))}
           </select>
         </div>
       </label>
 
+      {upcoming && (
+        <p className="upcoming-note">
+          <strong>Upcoming set:</strong> releases {formatDate(set.released_at)} (in {daysUntil(set.released_at)} days).{' '}
+          {tooEarly
+            ? `Only ${set.card_count ?? 0} cards are revealed on Scryfall so far. It unlocks once the full card list is out, usually about a week before prerelease.`
+            : `${set.card_count} cards are on Scryfall. If previews are still going, starting will tell you what's missing.`}
+        </p>
+      )}
+
       <div className="modes">
-        <button className="mode" disabled={!set} onClick={() => set && onStart(set, 'sealed')}>
+        <button className="mode" disabled={!canStart} onClick={() => set && onStart(set, 'sealed')}>
           <strong>Prerelease</strong>
           <span>Sealed: open 6 packs and build a 40-card deck.</span>
         </button>
-        <button className="mode" disabled={!set} onClick={() => set && onStart(set, 'draft')}>
+        <button className="mode" disabled={!canStart} onClick={() => set && onStart(set, 'draft')}>
           <strong>Draft</strong>
           <span>8 seats, 3 packs, 7 bots that fight over colors.</span>
         </button>

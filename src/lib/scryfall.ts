@@ -1,4 +1,5 @@
 import type { Card, CardImages, MtgSet, Rarity, SetPool } from './types'
+import { isListable } from './upcoming'
 
 const API = 'https://api.scryfall.com'
 const LIMITED_SET_TYPES = new Set(['expansion', 'core', 'draft_innovation', 'masters'])
@@ -32,13 +33,19 @@ async function searchAll(query: string): Promise<Card[]> {
   return out
 }
 
-/** Sets you could plausibly draft, newest first. */
+/** Sets you could plausibly draft, newest first, including upcoming sets still in previews. */
 export async function fetchDraftableSets(): Promise<MtgSet[]> {
-  const today = new Date().toISOString().slice(0, 10)
   const { data } = await getJson<ListResponse<MtgSet & { digital: boolean; card_count: number }>>(`${API}/sets`)
-  return data.filter(
-    (s) => LIMITED_SET_TYPES.has(s.set_type) && !s.digital && s.released_at <= today && s.card_count >= 150,
-  )
+  return data
+    .filter((s) => LIMITED_SET_TYPES.has(s.set_type) && !s.digital && isListable(s))
+    .map(({ code, name, released_at, set_type, icon_svg_uri, card_count }) => ({
+      code,
+      name,
+      released_at,
+      set_type,
+      icon_svg_uri,
+      card_count,
+    }))
 }
 
 /**

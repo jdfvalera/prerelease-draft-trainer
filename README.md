@@ -20,7 +20,7 @@ Practice Magic: The Gathering Limited in your browser. Crack a prerelease's wort
 - **Playtest table:** goldfish your deck on a real table: library, hand, battlefield, graveyard and exile. Drag cards anywhere, click to tap, and right-click for +1/+1 counters, token copies, face-down and moving to the top or bottom of your library. Next turn (untap + draw), mill, shuffle, search your library or look at the top 3, a life counter, London mulligans, unlimited undo and keyboard shortcuts. Underneath, hand odds from 10,000 simulated games.
 - **Sessions are saved:** refresh or close the tab and you pick up where you left off, mid-draft or mid-build.
 - **Copy for Arena:** exports your deck and sideboard as text.
-- **Every set:** card data and images come live from [Scryfall](https://scryfall.com), so new sets work on release day.
+- **Every set, even before release:** card data and images come live from [Scryfall](https://scryfall.com). Upcoming sets show up during previews and unlock as soon as their full card list is revealed, so you can practise for a prerelease before it happens. Drag also works from the top of your library, graveyard and exile and from the zone viewer.
 
 ## How it works
 

@@ -119,6 +119,20 @@ button.active {
   margin-bottom: 20px;
 }
 
+.upcoming-note {
+  margin: -8px 0 20px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.upcoming-note strong {
+  color: var(--text);
+}
+
 .set-picker > span {
   font-size: 13px;
   color: var(--muted);

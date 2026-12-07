@@ -7,6 +7,7 @@ import { startDraft, type DraftState, type PickRecord } from './lib/draft'
 import { isBasicLand, openPacks } from './lib/packs'
 import { makeRng } from './lib/rng'
 import { fetchSetPool } from './lib/scryfall'
+import { formatDate, isUpcoming, revealStatus } from './lib/upcoming'
 import * as storage from './lib/storage'
 import { pickWrapperArt, type WrapperArt } from './lib/wrapper'
 import type { Card, MtgSet, PoolCard } from './lib/types'
@@ -47,6 +48,14 @@ export default function App() {
     setScreen({ kind: 'loading', set })
     try {
       const setPool = await fetchSetPool(set)
+      if (isUpcoming(set) && !revealStatus(setPool).complete) {
+        const { counts } = revealStatus(setPool)
+        throw new Error(
+          `${set.name} is still being previewed: ${counts.common} commons, ${counts.uncommon} uncommons and ` +
+            `${counts.rare + counts.mythic} rares/mythics are on Scryfall so far. It unlocks once the full card list ` +
+            `is out, usually about a week before prerelease (release ${formatDate(set.released_at)}).`,
+        )
+      }
       if (setPool.byRarity.common.length < 20) throw new Error(`${set.name} doesn't have enough cards to open packs.`)
       if (mode === 'sealed') {
         const packs = openPacks(setPool, PRERELEASE_PACKS, rng)

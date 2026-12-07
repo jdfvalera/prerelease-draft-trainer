@@ -5,6 +5,7 @@ import { bestPick, makePick, pickSeconds, startDraft, topColors } from './draft'
 import { collationFor, DRAFT_BOOSTER, MASTERS_DRAFT_BOOSTER, openPack, openPacks, packSize, PLAY_BOOSTER } from './packs'
 import { isRemoval, rateCard, rulesText } from './ratings'
 import { makeRng } from './rng'
+import { daysUntil, isListable, isUpcoming, revealStatus } from './upcoming'
 import { pickWrapperArt } from './wrapper'
 import type { Card, PoolCard, Rarity, SetPool } from './types'
 
@@ -209,5 +210,36 @@ describe('wrapper art', () => {
   it('is stable for a set and skips cards without art', () => {
     expect(pickWrapperArt(artPool)).toEqual(pickWrapperArt(artPool))
     expect(pickWrapperArt(pool)).toEqual([]) // the offline fixture has no images
+  })
+})
+
+describe('upcoming sets', () => {
+  const now = '2026-12-07'
+
+  it('lists released sets with enough cards and upcoming sets within the window', () => {
+    expect(isListable({ released_at: '2026-11-13', card_count: 587 }, now)).toBe(true)
+    expect(isListable({ released_at: '2026-10-19', card_count: 80 }, now)).toBe(false)
+    // Nauctis mid-preview: listed so you can see it coming, even with only a few cards.
+    expect(isListable({ released_at: '2027-02-05', card_count: 24 }, now)).toBe(true)
+    // Too far out, and announced-only sets with no cards yet.
+    expect(isListable({ released_at: '2027-04-09', card_count: 12 }, now)).toBe(false)
+    expect(isListable({ released_at: '2027-01-15', card_count: 0 }, now)).toBe(false)
+  })
+
+  it('knows which sets are upcoming and how far away they are', () => {
+    expect(isUpcoming({ released_at: '2027-02-05' }, now)).toBe(true)
+    expect(isUpcoming({ released_at: now }, now)).toBe(false)
+    expect(daysUntil('2027-02-05', now)).toBe(60)
+  })
+
+  it('treats a fully revealed set as complete and a partial one as not', () => {
+    expect(revealStatus(pool).complete).toBe(true)
+    const partial: SetPool = {
+      ...pool,
+      byRarity: { ...pool.byRarity, common: pool.byRarity.common.slice(0, 25) },
+    }
+    const status = revealStatus(partial)
+    expect(status.complete).toBe(false)
+    expect(status.counts.common).toBe(25)
   })
 })

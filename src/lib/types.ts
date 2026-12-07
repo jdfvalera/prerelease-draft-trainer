@@ -48,6 +48,8 @@ export interface MtgSet {
   released_at: string
   set_type: string
   icon_svg_uri: string
+  /** Cards on Scryfall so far. For an upcoming set this grows as previews go up. */
+  card_count?: number
 }
 
 /** A card instance in a pack/pool. `uid` is unique even for duplicate printings. */

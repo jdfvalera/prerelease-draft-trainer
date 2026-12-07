@@ -866,7 +866,7 @@ footer {
 .reveal-actions {
   display: flex;
   justify-content: center;
-  margin-top: 24px;
+  margin-bottom: 20px;
 }
 
 @media (prefers-reduced-motion: reduce) {

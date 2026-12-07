@@ -91,6 +91,11 @@ export function PackOpening({ set, packs, doneLabel, onDone, wrapperArt = [], va
         </div>
       ) : (
         <>
+          <div className="reveal-actions">
+            <button className="active" onClick={next}>
+              {last ? doneLabel : 'Open next pack'}
+            </button>
+          </div>
           <section className="card-grid reveal">
             {pack.map((p, i) => (
               <div
@@ -107,11 +112,6 @@ export function PackOpening({ set, packs, doneLabel, onDone, wrapperArt = [], va
               </div>
             ))}
           </section>
-          <div className="reveal-actions">
-            <button className="active" onClick={next}>
-              {last ? doneLabel : 'Open next pack'}
-            </button>
-          </div>
         </>
       )}
     </main>

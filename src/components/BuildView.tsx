@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   autoBuild,
   BASIC_NAMES,
@@ -17,10 +17,17 @@ import { COLOR_NAMES, COLORS, type Color, type PoolCard } from '../lib/types'
 import { CardView } from './CardView'
 import { ColorPips } from './ColorPips'
 
+export interface SavedDeck {
+  deckIds: string[]
+  basics: Basics
+}
+
 interface Props {
   pool: PoolCard[]
   log?: PickRecord[]
   title: string
+  initialDeck?: SavedDeck
+  onDeckChange?: (deck: SavedDeck) => void
   onRestart: () => void
 }
 
@@ -39,9 +46,13 @@ function groupOf(p: PoolCard): Group {
 
 const byCmc = (a: PoolCard, b: PoolCard) => a.card.cmc - b.card.cmc || a.card.name.localeCompare(b.card.name)
 
-export function BuildView({ pool, log, title, onRestart }: Props) {
-  const [deckIds, setDeckIds] = useState<Set<string>>(new Set())
-  const [basics, setBasics] = useState<Basics>(noBasics())
+export function BuildView({ pool, log, title, initialDeck, onDeckChange, onRestart }: Props) {
+  const [deckIds, setDeckIds] = useState<Set<string>>(() => new Set(initialDeck?.deckIds))
+  const [basics, setBasics] = useState<Basics>(() => initialDeck?.basics ?? noBasics())
+
+  useEffect(() => {
+    onDeckChange?.({ deckIds: [...deckIds], basics })
+  }, [deckIds, basics, onDeckChange])
   const [tab, setTab] = useState<'build' | 'review'>('build')
   const [showSuggestion, setShowSuggestion] = useState(false)
   const [copied, setCopied] = useState(false)

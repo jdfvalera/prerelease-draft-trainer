@@ -90,6 +90,17 @@ describe('draft', () => {
     }
   })
 
+  it('survives a save/restore round trip mid-draft', () => {
+    const rng = makeRng(9)
+    let state = startDraft(pool, rng)
+    for (let i = 0; i < 20; i++) state = makePick(state, state.packs[0][0].uid, rng)
+    const restored = JSON.parse(JSON.stringify(state)) as typeof state
+    expect(restored).toEqual(state)
+    const next = makePick(restored, restored.packs[0][0].uid, rng)
+    expect(next.picks[0]).toHaveLength(21)
+    expect(JSON.stringify(state).length).toBeLessThan(2_000_000) // fits comfortably in localStorage
+  })
+
   it('rejects a card that is not in your pack', () => {
     const state = startDraft(pool, makeRng(3))
     expect(() => makePick(state, 'nope')).toThrow()

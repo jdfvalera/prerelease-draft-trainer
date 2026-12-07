@@ -1,11 +1,12 @@
-import { useState } from 'react'
-import { BuildView } from './components/BuildView'
+import { useCallback, useEffect, useState } from 'react'
+import { BuildView, type SavedDeck } from './components/BuildView'
 import { DraftView } from './components/DraftView'
 import { Home, type Mode } from './components/Home'
 import { startDraft, type DraftState, type PickRecord } from './lib/draft'
 import { isBasicLand, openPacks } from './lib/packs'
 import { makeRng } from './lib/rng'
 import { fetchSetPool } from './lib/scryfall'
+import * as storage from './lib/storage'
 import type { MtgSet, PoolCard } from './lib/types'
 
 type Screen =
@@ -16,11 +17,30 @@ type Screen =
 
 const PRERELEASE_PACKS = 6
 
+type SavedScreen = Extract<Screen, { kind: 'draft' | 'build' }>
+type StoredDeck = SavedDeck & { poolKey: string }
+const poolKey = (pool: PoolCard[]) => pool.map((p) => p.uid).join(',')
+
 export default function App() {
-  const [screen, setScreen] = useState<Screen>({ kind: 'home' })
+  // Pick up where you left off: a draft in progress or a pool being built.
+  const [screen, setScreen] = useState<Screen>(() => storage.load<SavedScreen>('session') ?? { kind: 'home' })
   const [rng] = useState(() => makeRng())
 
+  useEffect(() => {
+    if (screen.kind === 'draft' || screen.kind === 'build') storage.save('session', screen)
+    else if (screen.kind === 'home') storage.remove('session')
+  }, [screen])
+
+  const pool = screen.kind === 'build' ? screen.pool : undefined
+  const saveDeck = useCallback(
+    (deck: SavedDeck) => pool && storage.save('deck', { ...deck, poolKey: poolKey(pool) } satisfies StoredDeck),
+    [pool],
+  )
+  const savedDeck = storage.load<StoredDeck>('deck')
+  const initialDeck = pool && savedDeck?.poolKey === poolKey(pool) ? savedDeck : undefined
+
   const start = async (set: MtgSet, mode: Mode) => {
+    storage.remove('deck')
     setScreen({ kind: 'loading', set })
     try {
       const setPool = await fetchSetPool(set)
@@ -55,6 +75,7 @@ export default function App() {
         <DraftView
           state={screen.state}
           rng={rng}
+          onRestart={home}
           onChange={(state) =>
             state.done
               ? setScreen({
@@ -74,6 +95,8 @@ export default function App() {
           key={screen.pool[0]?.uid}
           pool={screen.pool}
           log={screen.log}
+          initialDeck={initialDeck}
+          onDeckChange={saveDeck}
           title={`${screen.set.name} · ${screen.mode === 'sealed' ? 'Prerelease pool' : 'Draft pool'}`}
           onRestart={home}
         />

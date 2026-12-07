@@ -62,11 +62,42 @@ export async function fetchSetPool(set: MtgSet): Promise<SetPool> {
   }
 
   const byRarity: Record<Rarity, Card[]> = { common: [], uncommon: [], rare: [], mythic: [] }
-  for (const c of cards) if (c.rarity in byRarity) byRarity[c.rarity].push(c)
+  for (const c of cards) if (c.rarity in byRarity) byRarity[c.rarity].push(slimCard(c))
   // Some sets lack mythics (older core sets) — fold rares in so packs still work.
   if (!byRarity.mythic.length) byRarity.mythic = byRarity.rare
 
-  return { set, byRarity, basics: dedupeBasics(basics) }
+  return { set, byRarity, basics: dedupeBasics(basics).map(slimCard) }
+}
+
+/**
+ * Keep only the fields the app uses. Full Scryfall objects are several KB
+ * each; a draft holds 336 cards and gets saved to localStorage.
+ */
+export function slimCard(c: Card): Card {
+  const images = (i?: { small: string; normal: string }) => (i ? { small: i.small, normal: i.normal } : undefined)
+  return {
+    id: c.id,
+    name: c.name,
+    set: c.set,
+    rarity: c.rarity,
+    mana_cost: c.mana_cost,
+    cmc: c.cmc,
+    type_line: c.type_line,
+    oracle_text: c.oracle_text,
+    colors: c.colors,
+    color_identity: c.color_identity,
+    power: c.power,
+    toughness: c.toughness,
+    image_uris: images(c.image_uris),
+    card_faces: c.card_faces?.map((f) => ({
+      name: f.name,
+      mana_cost: f.mana_cost,
+      type_line: f.type_line,
+      oracle_text: f.oracle_text,
+      colors: f.colors,
+      image_uris: images(f.image_uris),
+    })),
+  }
 }
 
 function dedupeBasics(basics: Card[]): Card[] {

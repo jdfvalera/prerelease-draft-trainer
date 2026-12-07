@@ -15,6 +15,7 @@ Practice Magic: The Gathering Limited in your browser. Crack a prerelease's wort
   - live stats: card count, lands, creatures and the mana curve
   - one-click basic land suggestions based on your colored pips
   - **compare with a suggested build** to check your deck against an auto-built one
+- **Sessions are saved:** refresh or close the tab and you pick up where you left off, mid-draft or mid-build.
 - **Copy for Arena:** exports your deck and sideboard as text.
 - **Every set:** card data and images come live from [Scryfall](https://scryfall.com), so new sets work on release day.
 
@@ -44,7 +45,7 @@ To refresh the test fixture: `node scripts/fetch-fixture.mjs blb`
 ## Roadmap
 
 - [ ] Real pick-order data (e.g. 17Lands win rates) in place of the heuristic ratings
-- [ ] Save sessions to localStorage so a refresh doesn't lose your draft
+- [x] Save sessions to localStorage so a refresh doesn't lose your draft
 - [ ] Pick timer for draft pod realism
 - [ ] Goldfish mode: draw opening hands from your built deck
 - [ ] Set-specific collation (special guests, land slot duals)

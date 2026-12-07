@@ -10,9 +10,10 @@ interface Props {
   state: DraftState
   rng: Rng
   onChange: (s: DraftState) => void
+  onRestart: () => void
 }
 
-export function DraftView({ state, rng, onChange }: Props) {
+export function DraftView({ state, rng, onChange, onRestart }: Props) {
   const [showHints, setShowHints] = useState(false)
   const [lastFeedback, setLastFeedback] = useState<{ chosen: PoolCard; suggested: PoolCard }>()
 
@@ -35,10 +36,13 @@ export function DraftView({ state, rng, onChange }: Props) {
           Pack {state.round + 1} · Pick {pickNo}
           <span className="muted"> · passing {state.round % 2 === 0 ? 'left' : 'right'}</span>
         </h2>
-        <label className="toggle">
-          <input type="checkbox" checked={showHints} onChange={(e) => setShowHints(e.target.checked)} />
-          Show hints
-        </label>
+        <div className="actions">
+          <label className="toggle">
+            <input type="checkbox" checked={showHints} onChange={(e) => setShowHints(e.target.checked)} />
+            Show hints
+          </label>
+          <button onClick={onRestart}>New session</button>
+        </div>
       </header>
 
       {lastFeedback && (

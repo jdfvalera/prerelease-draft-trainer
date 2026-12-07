@@ -6,7 +6,7 @@ Practice Magic: The Gathering Limited in your browser. Crack a prerelease's wort
 
 ## Features
 
-- **Prerelease (Sealed) mode:** open 6 Play Boosters and build from an 84-card pool.
+- **Prerelease (Sealed) mode:** open 6 boosters (84 cards for modern Play Boosters, 90 for older 15-card Draft Boosters) and build a deck.
 - **Draft mode:** 8 seats and 3 packs, with passing that alternates left, right, left. Seven bots draft for real. They grab the strongest cards early, then settle into two colors and fight over them.
 - **Pick timer (optional):** 5 seconds per card left in the pack, MTGO-style. When time runs out you get auto-picked the suggested card.
 - **Training hints:** toggle hints during a draft to see the suggested pick and every card's rating. After each pick you're told when you went against the suggestion.
@@ -25,7 +25,7 @@ Practice Magic: The Gathering Limited in your browser. Crack a prerelease's wort
 
 | Piece | File | Notes |
 | --- | --- | --- |
-| Pack collation | [`src/lib/packs.ts`](src/lib/packs.ts) | An approximation of a Play Booster: 7C / 3U / 1 R-or-M (mythic 1 in 8) / wildcard / foil wildcard / basic land. |
+| Pack collation | [`src/lib/packs.ts`](src/lib/packs.ts) | Chosen by release date. **Play Booster** (Feb 2024 on, 14 cards): 7C / 3U / 1 R-or-M (mythic ~1 in 7) / wildcard / foil wildcard / land slot (sometimes a common dual). **Draft Booster** (older sets, 15 cards): 10C / 3U / 1 R-or-M (mythic 1 in 8) / basic, with a foil replacing a common in ~1 in 3 packs. The rates are approximations; real collation varies by set. |
 | Card ratings | [`src/lib/ratings.ts`](src/lib/ratings.ts) | A heuristic based on the Limited fundamentals (bombs, removal, evasion): rarity as a power proxy plus bonuses read from the rules text. |
 | Draft bots | [`src/lib/draft.ts`](src/lib/draft.ts) | Rating + color commitment that grows over the draft + a little noise so bots behave differently. |
 | Auto-build | [`src/lib/deck.ts`](src/lib/deck.ts) | Tries every 2-color pair, takes the best 23 spells, then splits 17 lands by pips. |

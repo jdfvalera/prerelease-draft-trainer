@@ -1,51 +1,115 @@
 import { makeRng, pickOne, sample, weighted, type Rng } from './rng'
-import type { Card, PoolCard, Rarity, SetPool } from './types'
+import type { Card, MtgSet, PoolCard, Rarity, SetPool } from './types'
 
 /**
- * Approximation of a Play Booster (the pack used at prereleases and drafts
- * since Murders at Karlov Manor):
- *
- *   7 commons · 3 uncommons · 1 rare/mythic · 1 wildcard · 1 foil wildcard · 1 basic land
- *
- * The real collation has more nuance (special guests, land-slot duals, etc.),
- * but this is close enough to practice evaluating packs.
+ * How a booster is put together. Real collation varies set by set (WotC
+ * publishes the details in each set's "Collecting …" article). These
+ * profiles model the main pack types; the rates are approximations.
  */
-export const PACK_LAYOUT = { commons: 7, uncommons: 3 }
-const MYTHIC_CHANCE = 1 / 8
+export interface Collation {
+  name: string
+  commons: number
+  uncommons: number
+  /** Chance the rare slot is a mythic instead. */
+  mythicChance: number
+  /** Play Boosters: one extra non-foil card of any rarity. */
+  wildcard: boolean
+  /** 'extra': a dedicated foil slot. A number: chance a foil replaces one common. */
+  foil: 'extra' | number
+  /** Basic (or common dual) land slot. */
+  landSlot: boolean
+  /** Play Boosters: chance the land slot holds a common nonbasic land instead of a basic. */
+  dualLandChance: number
+}
+
+/** Murders at Karlov Manor (Feb 2024) replaced Draft and Set Boosters with Play Boosters. */
+export const PLAY_BOOSTER_START = '2024-02-09'
+
+/** 14 cards: 7C · 3U · R/M · wildcard · foil wildcard · land. */
+export const PLAY_BOOSTER: Collation = {
+  name: 'Play Booster',
+  commons: 7,
+  uncommons: 3,
+  mythicChance: 1 / 7,
+  wildcard: true,
+  foil: 'extra',
+  landSlot: true,
+  dualLandChance: 1 / 3,
+}
+
+/** 15 cards: 10C · 3U · R/M · basic land, with a foil replacing a common in about 1 in 3 packs. */
+export const DRAFT_BOOSTER: Collation = {
+  name: 'Draft Booster',
+  commons: 10,
+  uncommons: 3,
+  mythicChance: 1 / 8,
+  wildcard: false,
+  foil: 1 / 3,
+  landSlot: true,
+  dualLandChance: 0,
+}
+
+/** Older Masters sets: 15 cards, no land slot, a foil in every pack. */
+export const MASTERS_DRAFT_BOOSTER: Collation = {
+  ...DRAFT_BOOSTER,
+  name: 'Draft Booster',
+  foil: 'extra',
+  landSlot: false,
+}
+
+export function collationFor(set: Pick<MtgSet, 'released_at' | 'set_type'>): Collation {
+  if (set.released_at >= PLAY_BOOSTER_START) return PLAY_BOOSTER
+  return set.set_type === 'masters' ? MASTERS_DRAFT_BOOSTER : DRAFT_BOOSTER
+}
+
+export function packSize(c: Collation): number {
+  return c.commons + c.uncommons + 1 + (c.wildcard ? 1 : 0) + (c.foil === 'extra' ? 1 : 0) + (c.landSlot ? 1 : 0)
+}
+
 const WILDCARD_WEIGHTS: Record<Rarity, number> = { common: 40, uncommon: 40, rare: 17, mythic: 3 }
 const FOIL_WEIGHTS: Record<Rarity, number> = { common: 65, uncommon: 25, rare: 8.5, mythic: 1.5 }
 
 let uidCounter = 0
 const toPoolCard = (card: Card, foil = false): PoolCard => ({ uid: `${card.id}-${uidCounter++}`, card, foil })
 
-function rareSlot(pool: SetPool, rng: Rng): Card {
-  const rarity: Rarity = rng() < MYTHIC_CHANCE ? 'mythic' : 'rare'
-  return pickOne(pool.byRarity[rarity].length ? pool.byRarity[rarity] : pool.byRarity.rare, rng)
-}
+export const isBasicLand = (card: Card) => /\bBasic\b.*\bLand\b/.test(card.type_line)
+const isNonbasicLand = (card: Card) => /\bLand\b/.test(card.type_line) && !/\bCreature\b/.test(card.type_line) && !isBasicLand(card)
 
-function anyRarity(pool: SetPool, weights: Record<Rarity, number>, rng: Rng): Card {
+function pickRarity(pool: SetPool, weights: Record<Rarity, number>, rng: Rng): Card {
   const available = Object.fromEntries(
     (Object.keys(weights) as Rarity[]).map((r) => [r, pool.byRarity[r].length ? weights[r] : 0]),
   ) as Record<Rarity, number>
   return pickOne(pool.byRarity[weighted(available, rng)], rng)
 }
 
-export function openPack(pool: SetPool, rng: Rng = makeRng()): PoolCard[] {
-  const commons = sample(pool.byRarity.common, PACK_LAYOUT.commons, rng)
-  const uncommons = sample(pool.byRarity.uncommon, PACK_LAYOUT.uncommons, rng)
-  const pack = [
-    rareSlot(pool, rng),
-    ...uncommons,
-    ...commons,
-    anyRarity(pool, WILDCARD_WEIGHTS, rng),
+/**
+ * Open one booster. Cards come out in pack order: rare first, then
+ * uncommons, commons, wildcards and the land.
+ */
+export function openPack(pool: SetPool, rng: Rng = makeRng(), collation = collationFor(pool.set)): PoolCard[] {
+  // In Play Boosters, common duals live in the land slot instead of the common slots.
+  const commonDuals = collation.dualLandChance > 0 ? pool.byRarity.common.filter(isNonbasicLand) : []
+  const commonPool = commonDuals.length ? pool.byRarity.common.filter((c) => !isNonbasicLand(c)) : pool.byRarity.common
+
+  const foilReplacesCommon = typeof collation.foil === 'number' && rng() < collation.foil
+  const commonCount = collation.commons - (foilReplacesCommon ? 1 : 0)
+
+  const rarity: Rarity = rng() < collation.mythicChance && pool.byRarity.mythic.length ? 'mythic' : 'rare'
+  const pack: PoolCard[] = [
+    pickOne(pool.byRarity[rarity], rng),
+    ...sample(pool.byRarity.uncommon, collation.uncommons, rng),
+    ...sample(commonPool, commonCount, rng),
   ].map((c) => toPoolCard(c))
-  pack.push(toPoolCard(anyRarity(pool, FOIL_WEIGHTS, rng), true))
-  if (pool.basics.length) pack.push(toPoolCard(pickOne(pool.basics, rng)))
+
+  if (collation.wildcard) pack.push(toPoolCard(pickRarity(pool, WILDCARD_WEIGHTS, rng)))
+  if (collation.foil === 'extra' || foilReplacesCommon) pack.push(toPoolCard(pickRarity(pool, FOIL_WEIGHTS, rng), true))
+  if (collation.landSlot) {
+    const land = commonDuals.length && rng() < collation.dualLandChance ? pickOne(commonDuals, rng) : pool.basics.length ? pickOne(pool.basics, rng) : undefined
+    if (land) pack.push(toPoolCard(land))
+  }
   return pack
 }
 
 export function openPacks(pool: SetPool, count: number, rng: Rng = makeRng()): PoolCard[][] {
   return Array.from({ length: count }, () => openPack(pool, rng))
 }
-
-export const isBasicLand = (card: Card) => /\bBasic\b.*\bLand\b/.test(card.type_line)

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import fixture from './__fixtures__/blb.json'
 import { autoBuild, deckStats, exportDeck, noBasics, suggestBasics } from './deck'
 import { bestPick, makePick, pickSeconds, startDraft, topColors } from './draft'
-import { isBasicLand, openPack, openPacks } from './packs'
+import { collationFor, DRAFT_BOOSTER, MASTERS_DRAFT_BOOSTER, openPack, openPacks, packSize, PLAY_BOOSTER } from './packs'
 import { isRemoval, rateCard, rulesText } from './ratings'
 import { makeRng } from './rng'
 import type { Card, PoolCard, Rarity, SetPool } from './types'
@@ -22,8 +22,40 @@ describe('packs', () => {
     const pack = openPack(pool, makeRng(1))
     expect(pack).toHaveLength(14)
     expect(pack.filter((p) => p.foil)).toHaveLength(1)
-    expect(isBasicLand(pack[pack.length - 1].card)).toBe(true)
+    expect(pack[pack.length - 1].card.type_line).toMatch(/Land/)
     expect(['rare', 'mythic']).toContain(pack[0].card.rarity)
+  })
+
+  it('picks the pack type from the release date', () => {
+    expect(collationFor({ released_at: '2024-08-02', set_type: 'expansion' })).toBe(PLAY_BOOSTER)
+    expect(collationFor({ released_at: '2025-01-24', set_type: 'masters' })).toBe(PLAY_BOOSTER)
+    expect(collationFor({ released_at: '2018-07-13', set_type: 'core' })).toBe(DRAFT_BOOSTER)
+    expect(collationFor({ released_at: '2021-02-19', set_type: 'masters' })).toBe(MASTERS_DRAFT_BOOSTER)
+    expect(packSize(PLAY_BOOSTER)).toBe(14)
+    expect(packSize(DRAFT_BOOSTER)).toBe(15)
+    expect(packSize(MASTERS_DRAFT_BOOSTER)).toBe(15)
+  })
+
+  it('builds 15-card draft boosters for older sets', () => {
+    let foils = 0
+    for (let seed = 0; seed < 300; seed++) {
+      const pack = openPack(pool, makeRng(seed), DRAFT_BOOSTER)
+      expect(pack).toHaveLength(15)
+      expect(pack.filter((p) => p.card.rarity === 'uncommon' && !p.foil).length).toBeGreaterThanOrEqual(3)
+      foils += pack.filter((p) => p.foil).length
+    }
+    // A foil shows up in roughly 1 pack in 3.
+    expect(foils / 300).toBeGreaterThan(0.25)
+    expect(foils / 300).toBeLessThan(0.42)
+  })
+
+  it('hits mythics at about the right rate', () => {
+    const rng = makeRng(77)
+    let mythics = 0
+    const n = 4000
+    for (let i = 0; i < n; i++) if (openPack(pool, rng)[0].card.rarity === 'mythic') mythics++
+    expect(mythics / n).toBeGreaterThan(1 / 7 - 0.02)
+    expect(mythics / n).toBeLessThan(1 / 7 + 0.02)
   })
 
   it('has no duplicate commons within a pack', () => {

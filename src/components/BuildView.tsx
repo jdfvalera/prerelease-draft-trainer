@@ -13,10 +13,11 @@ import {
 } from '../lib/deck'
 import type { PickRecord } from '../lib/draft'
 import { cardColors } from '../lib/ratings'
-import { COLOR_NAMES, COLORS, type Card, type Color, type PoolCard } from '../lib/types'
+import { COLOR_NAMES, COLORS, type Card, type Color, type MtgSet, type PoolCard } from '../lib/types'
 import { CardView } from './CardView'
 import { ColorPips } from './ColorPips'
 import { PlaytestView } from './PlaytestView'
+import { PreviewBanner } from './PreviewBanner'
 
 export interface SavedDeck {
   deckIds: string[]
@@ -27,6 +28,8 @@ interface Props {
   pool: PoolCard[]
   log?: PickRecord[]
   basicCards?: Card[]
+  /** Only used to show the preview-list caveat. */
+  set?: MtgSet
   title: string
   initialDeck?: SavedDeck
   onDeckChange?: (deck: SavedDeck) => void
@@ -48,7 +51,7 @@ function groupOf(p: PoolCard): Group {
 
 const byCmc = (a: PoolCard, b: PoolCard) => a.card.cmc - b.card.cmc || a.card.name.localeCompare(b.card.name)
 
-export function BuildView({ pool, log, basicCards = [], title, initialDeck, onDeckChange, onRestart }: Props) {
+export function BuildView({ pool, log, basicCards = [], set, title, initialDeck, onDeckChange, onRestart }: Props) {
   const [deckIds, setDeckIds] = useState<Set<string>>(() => new Set(initialDeck?.deckIds))
   const [basics, setBasics] = useState<Basics>(() => initialDeck?.basics ?? noBasics())
 
@@ -117,6 +120,7 @@ export function BuildView({ pool, log, basicCards = [], title, initialDeck, onDe
           <button onClick={onRestart}>New session</button>
         </div>
       </header>
+      {set && <PreviewBanner set={set} />}
 
       {tab === 'playtest' ? (
         <PlaytestView deck={deck} basics={basics} basicCards={basicCards} />

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import fixture from './__fixtures__/blb.json'
 import { autoBuild, deckStats, exportDeck, noBasics, suggestBasics } from './deck'
 import { bestPick, makePick, pickSeconds, startDraft, topColors } from './draft'
-import { collationFor, DRAFT_BOOSTER, MASTERS_DRAFT_BOOSTER, openPack, openPacks, packSize, PLAY_BOOSTER } from './packs'
+import { canFillPack, collationFor, DRAFT_BOOSTER, MASTERS_DRAFT_BOOSTER, openPack, openPacks, packSize, PLAY_BOOSTER } from './packs'
 import { isRemoval, rateCard, rulesText } from './ratings'
 import { makeRng } from './rng'
 import { daysUntil, isListable, isUpcoming, revealStatus } from './upcoming'
@@ -241,5 +241,29 @@ describe('upcoming sets', () => {
     const status = revealStatus(partial)
     expect(status.complete).toBe(false)
     expect(status.counts.common).toBe(25)
+  })
+
+  it('opens packs from a partly revealed set once every slot can be filled', () => {
+    const partial = (common: number, uncommon: number, rare: number, mythic: number): SetPool => ({
+      ...pool,
+      byRarity: {
+        common: pool.byRarity.common.filter((c) => !/Land/.test(c.type_line)).slice(0, common),
+        uncommon: pool.byRarity.uncommon.slice(0, uncommon),
+        rare: pool.byRarity.rare.slice(0, rare),
+        mythic: pool.byRarity.mythic.slice(0, mythic),
+      },
+    })
+    // Nauctis today: no commons or uncommons yet.
+    expect(canFillPack(partial(0, 0, 2, 5))).toBe(false)
+    expect(canFillPack(partial(6, 3, 1, 0))).toBe(false)
+    // Mythics revealed but no rares: the rare slot uses a mythic instead of breaking.
+    const early = partial(7, 3, 0, 2)
+    expect(canFillPack(early)).toBe(true)
+    const rng = makeRng(3)
+    for (let i = 0; i < 50; i++) {
+      const pack = openPack(early, rng)
+      expect(pack).toHaveLength(14)
+      expect(pack.every((p) => p.card)).toBe(true)
+    }
   })
 })

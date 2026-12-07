@@ -27,9 +27,7 @@ export function Home({ onStart, error }: Props) {
 
   const set = sets.find((s) => s.code === code)
   const upcoming = set && isUpcoming(set)
-  // Mid-preview sets with only a handful of cards can't fill packs; don't let them start.
-  const tooEarly = upcoming && (set.card_count ?? 0) < MIN_SET_CARDS
-  const canStart = set && !tooEarly
+  const canStart = !!set
 
   return (
     <main className="home">
@@ -57,9 +55,9 @@ export function Home({ onStart, error }: Props) {
       {upcoming && (
         <p className="upcoming-note">
           <strong>Upcoming set:</strong> releases {formatDate(set.released_at)} (in {daysUntil(set.released_at)} days).{' '}
-          {tooEarly
-            ? `Only ${set.card_count ?? 0} cards are revealed on Scryfall so far. It unlocks once the full card list is out, usually about a week before prerelease.`
-            : `${set.card_count} cards are on Scryfall. If previews are still going, starting will tell you what's missing.`}
+          {(set.card_count ?? 0) < MIN_SET_CARDS
+            ? `Previews are still going (${set.card_count ?? 0} cards on Scryfall so far), so packs only use what's been revealed. Once there are enough cards to fill a pack, you can play around with it; the full list usually lands about a week before prerelease.`
+            : `${set.card_count} cards are on Scryfall. If previews are still going, packs only use what's been revealed and you'll see a caveat.`}
         </p>
       )}
 

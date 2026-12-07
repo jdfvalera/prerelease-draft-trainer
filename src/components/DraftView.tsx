@@ -9,6 +9,7 @@ import { ColorPips } from './ColorPips'
 import { PackOpening } from './PackOpening'
 import type { WrapperArt } from '../lib/wrapper'
 import { PickTimer } from './PickTimer'
+import { PreviewBanner } from './PreviewBanner'
 
 interface Props {
   set: MtgSet
@@ -82,6 +83,7 @@ export function DraftView({ set, wrapperArt, state, rng, onChange, onRestart }: 
           <button onClick={onRestart}>New session</button>
         </div>
       </header>
+      <PreviewBanner set={set} />
 
       {timerOn && <PickTimer key={state.log.length} seconds={pickSeconds(pack.length)} onExpire={autoPick} />}
 

@@ -8,6 +8,7 @@ import { isBasicLand, openPacks } from './lib/packs'
 import { makeRng } from './lib/rng'
 import { fetchSetPool } from './lib/scryfall'
 import { formatDate, isUpcoming, revealStatus } from './lib/upcoming'
+import { canFillPack } from './lib/packs'
 import * as storage from './lib/storage'
 import { pickWrapperArt, type WrapperArt } from './lib/wrapper'
 import type { Card, MtgSet, PoolCard } from './lib/types'
@@ -48,15 +49,21 @@ export default function App() {
     setScreen({ kind: 'loading', set })
     try {
       const setPool = await fetchSetPool(set)
-      if (isUpcoming(set) && !revealStatus(setPool).complete) {
-        const { counts } = revealStatus(setPool)
-        throw new Error(
-          `${set.name} is still being previewed: ${counts.common} commons, ${counts.uncommon} uncommons and ` +
-            `${counts.rare + counts.mythic} rares/mythics are on Scryfall so far. It unlocks once the full card list ` +
-            `is out, usually about a week before prerelease (release ${formatDate(set.released_at)}).`,
-        )
-      }
-      if (setPool.byRarity.common.length < 20) throw new Error(`${set.name} doesn't have enough cards to open packs.`)
+      if (isUpcoming(set)) {
+        const { complete, counts } = revealStatus(setPool)
+        if (!canFillPack(setPool)) {
+          throw new Error(
+            `Not enough of ${set.name} is revealed to fill a pack yet: ${counts.common} commons, ` +
+              `${counts.uncommon} uncommons and ${counts.rare + counts.mythic} rares/mythics are on Scryfall so far. ` +
+              `Check back as previews go up (release ${formatDate(set.released_at)}).`,
+          )
+        }
+        // Playable but partial: carry the counts along so every screen can show the caveat.
+        if (!complete) {
+          set = { ...set, preview: counts }
+          setPool.set = set
+        }
+      } else if (setPool.byRarity.common.length < 20) throw new Error(`${set.name} doesn't have enough cards to open packs.`)
       if (mode === 'sealed') {
         const packs = openPacks(setPool, PRERELEASE_PACKS, rng)
         setScreen({ kind: 'opening', set, packs, basicCards: setPool.basics, wrapperArt: pickWrapperArt(setPool) })
@@ -133,6 +140,7 @@ export default function App() {
           pool={screen.pool}
           log={screen.log}
           basicCards={screen.basicCards}
+          set={screen.set}
           initialDeck={initialDeck}
           onDeckChange={saveDeck}
           title={`${screen.set.name} · ${screen.mode === 'sealed' ? 'Prerelease pool' : 'Draft pool'}`}

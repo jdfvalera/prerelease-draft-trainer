@@ -17,6 +17,8 @@ export const MIN_SET_CARDS = 150
  * that clears these bars is complete or very close to it.
  */
 export const FULL_SET_MINIMUMS = { common: 60, uncommon: 50, rare: 30 } as const
+/** A typical fully revealed Play Booster set, for "N of about M revealed" messages. */
+export const FULL_SET_SIZE = { common: 81, uncommon: 100, rare: 60, mythic: 20 } as const
 
 export const today = () => new Date().toISOString().slice(0, 10)
 

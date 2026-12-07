@@ -3,6 +3,7 @@ import { collationFor } from '../lib/packs'
 import type { MtgSet, PoolCard } from '../lib/types'
 import { wrapperGradient, type WrapperArt } from '../lib/wrapper'
 import { CardView } from './CardView'
+import { PreviewBanner } from './PreviewBanner'
 
 interface Props {
   set: MtgSet
@@ -59,6 +60,7 @@ export function PackOpening({ set, packs, doneLabel, onDone, wrapperArt = [], va
         </h2>
         <button onClick={onDone}>Skip to {doneLabel.toLowerCase()}</button>
       </header>
+      <PreviewBanner set={set} />
 
       {phase !== 'revealed' ? (
         <div className="pack-stage">

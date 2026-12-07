@@ -94,7 +94,10 @@ export function openPack(pool: SetPool, rng: Rng = makeRng(), collation = collat
   const foilReplacesCommon = typeof collation.foil === 'number' && rng() < collation.foil
   const commonCount = collation.commons - (foilReplacesCommon ? 1 : 0)
 
-  const rarity: Rarity = rng() < collation.mythicChance && pool.byRarity.mythic.length ? 'mythic' : 'rare'
+  // Mid-preview sets can have mythics revealed but no rares (or the reverse).
+  const mythicRoll = rng() < collation.mythicChance
+  const rarity: Rarity =
+    (mythicRoll && pool.byRarity.mythic.length) || !pool.byRarity.rare.length ? 'mythic' : 'rare'
   const pack: PoolCard[] = [
     pickOne(pool.byRarity[rarity], rng),
     ...sample(pool.byRarity.uncommon, collation.uncommons, rng),
@@ -108,6 +111,19 @@ export function openPack(pool: SetPool, rng: Rng = makeRng(), collation = collat
     if (land) pack.push(toPoolCard(land))
   }
   return pack
+}
+
+/**
+ * Whether a set has enough distinct cards to fill every slot of a pack. Only
+ * matters for sets that are still being previewed.
+ */
+export function canFillPack(pool: SetPool, collation = collationFor(pool.set)): boolean {
+  const commons = pool.byRarity.common.filter((c) => !(collation.dualLandChance > 0 && isNonbasicLand(c))).length
+  return (
+    commons >= collation.commons &&
+    pool.byRarity.uncommon.length >= collation.uncommons &&
+    pool.byRarity.rare.length + pool.byRarity.mythic.length > 0
+  )
 }
 
 export function openPacks(pool: SetPool, count: number, rng: Rng = makeRng()): PoolCard[][] {

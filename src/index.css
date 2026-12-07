@@ -133,6 +133,15 @@ button.active {
   color: var(--text);
 }
 
+.preview-banner {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  background: var(--panel);
+  border-left: 3px solid #d9a441;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
 .set-picker > span {
   font-size: 13px;
   color: var(--muted);

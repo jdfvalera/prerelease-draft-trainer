@@ -1,0 +1,104 @@
+import { useEffect, useState, type CSSProperties } from 'react'
+import { collationFor } from '../lib/packs'
+import type { MtgSet, PoolCard } from '../lib/types'
+import { CardView } from './CardView'
+
+interface Props {
+  set: MtgSet
+  packs: PoolCard[][]
+  /** Label for the button shown after the last pack, e.g. "Build your deck". */
+  doneLabel: string
+  onDone: () => void
+}
+
+type Phase = 'sealed' | 'tearing' | 'revealed'
+
+const TEAR_MS = 700
+const FLIP_STAGGER_MS = 90
+
+/** Reveal order like a real pack: commons first, the rare saved for last. */
+function revealOrder(pack: PoolCard[]): PoolCard[] {
+  return [...pack].reverse()
+}
+
+const isHit = (p: PoolCard) => p.card.rarity === 'rare' || p.card.rarity === 'mythic'
+
+export function PackOpening({ set, packs, doneLabel, onDone }: Props) {
+  const [index, setIndex] = useState(0)
+  const [phase, setPhase] = useState<Phase>('sealed')
+  const pack = revealOrder(packs[index])
+  const last = index === packs.length - 1
+
+  useEffect(() => {
+    if (phase !== 'tearing') return
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const id = setTimeout(() => setPhase('revealed'), reduced ? 0 : TEAR_MS)
+    return () => clearTimeout(id)
+  }, [phase])
+
+  const next = () => {
+    if (last) return onDone()
+    setIndex((i) => i + 1)
+    setPhase('sealed')
+  }
+
+  return (
+    <main className="pack-opening">
+      <header className="toolbar">
+        <h2>
+          {set.name} <span className="muted">· pack {index + 1} of {packs.length}</span>
+        </h2>
+        <button onClick={onDone}>Skip to {doneLabel.toLowerCase()}</button>
+      </header>
+
+      {phase !== 'revealed' ? (
+        <div className="pack-stage">
+          <button
+            type="button"
+            className={`booster ${phase}`}
+            onClick={() => setPhase('tearing')}
+            disabled={phase === 'tearing'}
+            aria-label="Tear open the pack"
+          >
+            <span className="booster-top" aria-hidden="true">
+              <span className="crimp" />
+            </span>
+            <span className="booster-body" aria-hidden="true">
+              <img src={set.icon_svg_uri} alt="" className="booster-icon" />
+              <span className="booster-name">{set.name}</span>
+              <span className="booster-kind">
+                {collationFor(set).name} · {packs[index].length} cards
+              </span>
+              <span className="crimp bottom" />
+            </span>
+          </button>
+          <p className="muted">{phase === 'sealed' ? 'Click the pack to rip it open' : ' '}</p>
+        </div>
+      ) : (
+        <>
+          <section className="card-grid reveal">
+            {pack.map((p, i) => (
+              <div
+                key={p.uid}
+                className={`flip ${isHit(p) ? `hit ${p.card.rarity}` : ''}`}
+                style={{ '--delay': `${i * FLIP_STAGGER_MS}ms` } as CSSProperties}
+              >
+                <div className="flip-inner">
+                  <div className="flip-back" aria-hidden="true" />
+                  <div className="flip-front">
+                    <CardView item={p} />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </section>
+          <div className="reveal-actions">
+            <button className="active" onClick={next}>
+              {last ? doneLabel : 'Open next pack'}
+            </button>
+          </div>
+        </>
+      )}
+    </main>
+  )
+}

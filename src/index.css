@@ -625,3 +625,205 @@ footer {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* ---------- Pack opening ---------- */
+
+.pack-stage {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 32px 0;
+}
+
+.booster {
+  position: relative;
+  width: 230px;
+  height: 390px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.55));
+  transition: transform 0.2s ease;
+}
+
+.booster:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.booster.sealed:hover {
+  transform: translateY(-6px) rotate(-1.5deg);
+}
+
+.booster-top,
+.booster-body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: block;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.35), transparent 45%),
+    linear-gradient(160deg, #3b2a6b 0%, #1f4d7a 45%, #c0563a 100%);
+}
+
+.booster-top {
+  top: 0;
+  height: 14%;
+  border-radius: 6px 6px 0 0;
+  /* the perforation the tear follows */
+  border-bottom: 2px dashed rgba(255, 255, 255, 0.35);
+  transform-origin: 90% 100%;
+}
+
+.booster-body {
+  top: 14%;
+  bottom: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 0 0 6px 6px;
+  color: #fff;
+  text-align: center;
+}
+
+.booster-icon {
+  width: 96px;
+  height: 96px;
+  filter: invert(1) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5));
+}
+
+.booster-name {
+  font-size: 20px;
+  font-weight: 750;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+.booster-kind {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+/* Crimped foil edges at the top and bottom of the wrapper. */
+.crimp {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 10px;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.25) 0 3px, rgba(0, 0, 0, 0.15) 3px 6px);
+}
+
+.crimp.bottom {
+  top: auto;
+  bottom: 0;
+}
+
+/* The rip: the pack shudders, then the top strip tears off and flies away. */
+.booster.tearing .booster-body {
+  animation: shudder 0.25s ease-in-out 2;
+}
+
+.booster.tearing .booster-top {
+  animation: rip 0.7s cubic-bezier(0.5, 0, 0.75, 0) forwards;
+}
+
+@keyframes shudder {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px) rotate(-0.6deg); }
+  75% { transform: translateX(4px) rotate(0.6deg); }
+}
+
+@keyframes rip {
+  0% { transform: none; clip-path: inset(0 0 0 0); }
+  30% { transform: rotate(-4deg); clip-path: inset(0 0 0 0); }
+  100% { transform: translate(180px, -160px) rotate(38deg); opacity: 0; }
+}
+
+/* Cards flip face-up one after another. */
+.card-grid.reveal {
+  perspective: 1200px;
+}
+
+.flip {
+  aspect-ratio: 488 / 680;
+  animation: deal 0.35s ease-out both;
+  animation-delay: var(--delay);
+}
+
+.flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: flip 0.5s ease-in-out both;
+  animation-delay: calc(var(--delay) + 0.35s);
+}
+
+.flip-back,
+.flip-front {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+
+.flip-front {
+  transform: rotateY(180deg);
+}
+
+/* An original card back (not Wizards' design). */
+.flip-back {
+  border-radius: 4.75% / 3.5%;
+  background:
+    radial-gradient(circle at 50% 50%, var(--accent) 0 12%, transparent 13%),
+    radial-gradient(circle at 50% 50%, transparent 0 22%, rgba(224, 169, 68, 0.5) 23% 24%, transparent 25%),
+    repeating-linear-gradient(45deg, #2a2140 0 8px, #241b38 8px 16px);
+  border: 6px solid #15111f;
+}
+
+.flip.hit .flip-front {
+  border-radius: 4.75% / 3.5%;
+  animation: glow 1.6s ease-in-out infinite alternate;
+  animation-delay: calc(var(--delay) + 0.85s);
+}
+
+.flip.hit.mythic .flip-front {
+  --glow: rgba(255, 120, 40, 0.85);
+}
+
+@keyframes deal {
+  from { transform: translateY(40px) scale(0.9); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes flip {
+  from { transform: rotateY(0); }
+  to { transform: rotateY(180deg); }
+}
+
+@keyframes glow {
+  from { box-shadow: 0 0 0 rgba(0, 0, 0, 0); }
+  to { box-shadow: 0 0 28px 6px var(--glow, rgba(224, 169, 68, 0.8)); }
+}
+
+.reveal-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booster.tearing .booster-top,
+  .booster.tearing .booster-body,
+  .flip,
+  .flip-inner,
+  .flip.hit .flip-front {
+    animation-duration: 1ms;
+    animation-delay: 0ms;
+    animation-iteration-count: 1;
+  }
+}

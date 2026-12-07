@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { BuildView, type SavedDeck } from './components/BuildView'
 import { DraftView } from './components/DraftView'
 import { Home, type Mode } from './components/Home'
+import { PackOpening } from './components/PackOpening'
 import { startDraft, type DraftState, type PickRecord } from './lib/draft'
 import { isBasicLand, openPacks } from './lib/packs'
 import { makeRng } from './lib/rng'
@@ -12,12 +13,13 @@ import type { Card, MtgSet, PoolCard } from './lib/types'
 type Screen =
   | { kind: 'home'; error?: string }
   | { kind: 'loading'; set: MtgSet }
+  | { kind: 'opening'; set: MtgSet; packs: PoolCard[][]; basicCards?: Card[] }
   | { kind: 'draft'; set: MtgSet; state: DraftState; basicCards?: Card[] }
   | { kind: 'build'; set: MtgSet; mode: Mode; pool: PoolCard[]; log?: PickRecord[]; basicCards?: Card[] }
 
 const PRERELEASE_PACKS = 6
 
-type SavedScreen = Extract<Screen, { kind: 'draft' | 'build' }>
+type SavedScreen = Extract<Screen, { kind: 'opening' | 'draft' | 'build' }>
 type StoredDeck = SavedDeck & { poolKey: string }
 const poolKey = (pool: PoolCard[]) => pool.map((p) => p.uid).join(',')
 
@@ -27,7 +29,7 @@ export default function App() {
   const [rng] = useState(() => makeRng())
 
   useEffect(() => {
-    if (screen.kind === 'draft' || screen.kind === 'build') storage.save('session', screen)
+    if (screen.kind === 'opening' || screen.kind === 'draft' || screen.kind === 'build') storage.save('session', screen)
     else if (screen.kind === 'home') storage.remove('session')
   }, [screen])
 
@@ -46,10 +48,8 @@ export default function App() {
       const setPool = await fetchSetPool(set)
       if (setPool.byRarity.common.length < 20) throw new Error(`${set.name} doesn't have enough cards to open packs.`)
       if (mode === 'sealed') {
-        const pool = openPacks(setPool, PRERELEASE_PACKS, rng)
-          .flat()
-          .filter((p) => !isBasicLand(p.card))
-        setScreen({ kind: 'build', set, mode, pool, basicCards: setPool.basics })
+        const packs = openPacks(setPool, PRERELEASE_PACKS, rng)
+        setScreen({ kind: 'opening', set, packs, basicCards: setPool.basics })
       } else {
         setScreen({ kind: 'draft', set, state: startDraft(setPool, rng), basicCards: setPool.basics })
       }
@@ -70,9 +70,27 @@ export default function App() {
           <p>Shuffling {screen.set.name}…</p>
         </main>
       )
+    case 'opening':
+      return (
+        <PackOpening
+          set={screen.set}
+          packs={screen.packs}
+          doneLabel="Build your deck"
+          onDone={() =>
+            setScreen({
+              kind: 'build',
+              set: screen.set,
+              mode: 'sealed',
+              pool: screen.packs.flat().filter((p) => !isBasicLand(p.card)),
+              basicCards: screen.basicCards,
+            })
+          }
+        />
+      )
     case 'draft':
       return (
         <DraftView
+          set={screen.set}
           state={screen.state}
           rng={rng}
           onRestart={home}

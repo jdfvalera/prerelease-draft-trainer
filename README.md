@@ -7,6 +7,7 @@ Practice Magic: The Gathering Limited in your browser. Crack a prerelease's wort
 ## Features
 
 - **Prerelease (Sealed) mode:** open 6 boosters (84 cards for modern Play Boosters, 90 for older 15-card Draft Boosters) and build a deck.
+- **Rip packs open:** tear the wrapper and the cards flip face-up one by one, commons first, with the rare saved for last (and glowing). Respects reduced-motion settings.
 - **Draft mode:** 8 seats and 3 packs, with passing that alternates left, right, left. Seven bots draft for real. They grab the strongest cards early, then settle into two colors and fight over them.
 - **Pick timer (optional):** 5 seconds per card left in the pack, MTGO-style. When time runs out you get auto-picked the suggested card.
 - **Training hints:** toggle hints during a draft to see the suggested pick and every card's rating. After each pick you're told when you went against the suggestion.

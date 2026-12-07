@@ -3,20 +3,24 @@ import { bestPick, colorCommitment, makePick, pickSeconds, type DraftState } fro
 import { rateCard } from '../lib/ratings'
 import type { Rng } from '../lib/rng'
 import * as storage from '../lib/storage'
-import { COLORS, type PoolCard } from '../lib/types'
+import { COLORS, type MtgSet, type PoolCard } from '../lib/types'
 import { CardView } from './CardView'
 import { ColorPips } from './ColorPips'
+import { PackOpening } from './PackOpening'
 import { PickTimer } from './PickTimer'
 
 interface Props {
+  set: MtgSet
   state: DraftState
   rng: Rng
   onChange: (s: DraftState) => void
   onRestart: () => void
 }
 
-export function DraftView({ state, rng, onChange, onRestart }: Props) {
+export function DraftView({ set, state, rng, onChange, onRestart }: Props) {
   const [showHints, setShowHints] = useState(false)
+  // Rip open your own pack at the start of each round.
+  const [openedRound, setOpenedRound] = useState(() => (state.log.some((l) => l.round === state.round) ? state.round : -1))
   const [timerOn, setTimerOn] = useState(() => storage.load<boolean>('timer') ?? false)
   const [lastFeedback, setLastFeedback] = useState<{ chosen: PoolCard; suggested: PoolCard; timedOut?: boolean }>()
 
@@ -41,6 +45,18 @@ export function DraftView({ state, rng, onChange, onRestart }: Props) {
   const toggleTimer = (on: boolean) => {
     setTimerOn(on)
     storage.save('timer', on)
+  }
+
+  if (openedRound !== state.round && pickNo === 1) {
+    return (
+      <PackOpening
+        key={state.round}
+        set={set}
+        packs={[pack]}
+        doneLabel="Start picking"
+        onDone={() => setOpenedRound(state.round)}
+      />
+    )
   }
 
   return (

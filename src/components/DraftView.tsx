@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { bestPick, colorCommitment, makePick, pickSeconds, type DraftState } from '../lib/draft'
 import { rateCard } from '../lib/ratings'
+import { ratingBadge, ratingsNote } from '../lib/setRatings'
 import type { Rng } from '../lib/rng'
 import * as storage from '../lib/storage'
 import { COLORS, type MtgSet, type PoolCard } from '../lib/types'
@@ -85,6 +86,8 @@ export function DraftView({ set, wrapperArt, state, rng, onChange, onRestart }: 
       </header>
       <PreviewBanner set={set} />
 
+      {showHints && <p className="muted hint-source">{ratingsNote(set)}</p>}
+
       {timerOn && <PickTimer key={state.log.length} seconds={pickSeconds(pack.length)} onExpire={autoPick} />}
 
       {lastFeedback?.timedOut ? (
@@ -107,7 +110,7 @@ export function DraftView({ set, wrapperArt, state, rng, onChange, onRestart }: 
             item={c}
             onClick={() => pick(c)}
             highlight={showHints && c.uid === suggested.uid}
-            badge={showHints ? rateCard(c.card).toFixed(1) : undefined}
+            badge={showHints ? ratingBadge(c.card, rateCard(c.card)) : undefined}
           />
         ))}
       </section>

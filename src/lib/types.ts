@@ -25,6 +25,10 @@ export interface Card {
   power?: string
   toughness?: string
   artist?: string
+  /** 0–5 rating from 17Lands data, when the set has it (see setRatings.ts). */
+  rating?: number
+  /** 17Lands games-in-hand win rate, 0–1. */
+  gihWr?: number
   image_uris?: CardImages
   card_faces?: {
     name: string
@@ -52,6 +56,8 @@ export interface MtgSet {
   card_count?: number
   /** Set when a session was started before the full card list was out: what was revealed at the time. */
   preview?: { common: number; uncommon: number; rare: number; mythic: number }
+  /** Set when 17Lands data was found: how many games it covers and how many cards it rated. */
+  ratings?: { games: number; updated: string; rated: number }
 }
 
 /** A card instance in a pack/pool. `uid` is unique even for duplicate printings. */
@@ -59,6 +65,8 @@ export interface PoolCard {
   uid: string
   card: Card
   foil: boolean
+  /** The prerelease kit's date-stamped foil promo. */
+  promo?: boolean
 }
 
 export interface SetPool {

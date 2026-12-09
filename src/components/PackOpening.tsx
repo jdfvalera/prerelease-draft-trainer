@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { collationFor } from '../lib/packs'
+import { collationFor, isPromoPack } from '../lib/packs'
 import type { MtgSet, PoolCard } from '../lib/types'
 import { wrapperGradient, type WrapperArt } from '../lib/wrapper'
 import { CardView } from './CardView'
@@ -34,7 +34,10 @@ export function PackOpening({ set, packs, doneLabel, onDone, wrapperArt = [], va
   const [phase, setPhase] = useState<Phase>('sealed')
   const pack = revealOrder(packs[index])
   const last = index === packs.length - 1
-  const art = wrapperArt.length ? wrapperArt[(variant + index) % wrapperArt.length] : undefined
+  const promo = isPromoPack(packs[index])
+  const boosterCount = packs.filter((p) => !isPromoPack(p)).length
+  // The promo comes in a plain gold sleeve, not a booster wrapper.
+  const art = wrapperArt.length && !promo ? wrapperArt[(variant + index) % wrapperArt.length] : undefined
   const wrapperStyle = art
     ? ({ '--wrapper': wrapperGradient(art.colors), '--wrapper-art': `url("${art.url}")` } as CSSProperties)
     : undefined
@@ -56,7 +59,8 @@ export function PackOpening({ set, packs, doneLabel, onDone, wrapperArt = [], va
     <main className="pack-opening">
       <header className="toolbar">
         <h2>
-          {set.name} <span className="muted">· pack {index + 1} of {packs.length}</span>
+          {set.name}{' '}
+          <span className="muted">· {promo ? 'prerelease promo' : `pack ${index + 1} of ${boosterCount}`}</span>
         </h2>
         <button onClick={onDone}>Skip to {doneLabel.toLowerCase()}</button>
       </header>
@@ -66,11 +70,11 @@ export function PackOpening({ set, packs, doneLabel, onDone, wrapperArt = [], va
         <div className="pack-stage">
           <button
             type="button"
-            className={`booster ${phase} ${art ? 'has-art' : ''}`}
+            className={`booster ${phase} ${art ? 'has-art' : ''} ${promo ? 'promo' : ''}`}
             style={wrapperStyle}
             onClick={() => setPhase('tearing')}
             disabled={phase === 'tearing'}
-            aria-label="Tear open the pack"
+            aria-label={promo ? 'Open the prerelease promo' : 'Tear open the pack'}
           >
             <span className="booster-top" aria-hidden="true">
               <span className="crimp" />
@@ -80,20 +84,22 @@ export function PackOpening({ set, packs, doneLabel, onDone, wrapperArt = [], va
                 <img src={set.icon_svg_uri} alt="" className="booster-icon" />
                 <span className="booster-name">{set.name}</span>
                 <span className="booster-kind">
-                  {collationFor(set).name} · {packs[index].length} cards
+                  {promo ? 'Prerelease promo · foil rare or mythic' : `${collationFor(set).name} · ${packs[index].length} cards`}
                 </span>
               </span>
               {art && <span className="booster-credit">{art.cardName} · Art by {art.artist ?? 'unknown'}</span>}
               <span className="crimp bottom" />
             </span>
           </button>
-          <p className="muted">{phase === 'sealed' ? 'Click the pack to rip it open' : ' '}</p>
+          <p className="muted">
+            {phase !== 'sealed' ? ' ' : promo ? 'Last one: your kit’s date-stamped promo' : 'Click the pack to rip it open'}
+          </p>
         </div>
       ) : (
         <>
           <div className="reveal-actions">
             <button className="active" onClick={next}>
-              {last ? doneLabel : 'Open next pack'}
+              {last ? doneLabel : isPromoPack(packs[index + 1]) ? 'Open your promo' : 'Open next pack'}
             </button>
           </div>
           <section className="card-grid reveal">

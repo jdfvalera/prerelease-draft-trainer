@@ -1,15 +1,22 @@
 import { COLORS, type Card, type Color } from './types'
 
 /**
- * A heuristic Limited card rating on a rough 0–5 scale.
- *
- * There's no free, browser-accessible source of real pick-order data, so this
- * leans on the classic Limited fundamentals (BREAD: Bombs, Removal,
+ * A card's Limited rating on a rough 0–5 scale: real 17Lands data when the
+ * set has it, otherwise the heuristic below.
+ */
+export function rateCard(card: Card): number {
+  return card.rating ?? heuristicRating(card)
+}
+
+/**
+ * A heuristic Limited card rating on a rough 0–5 scale, for sets (and cards)
+ * 17Lands has no data on: upcoming sets, older sets and rarely played cards.
+ * It leans on the classic Limited fundamentals (BREAD: Bombs, Removal,
  * Evasion, Aggro/Average, Duds): rarity as a proxy for power, a big bump
  * for removal, and smaller bumps for evasion, card advantage and efficient
  * bodies.
  */
-export function rateCard(card: Card): number {
+export function heuristicRating(card: Card): number {
   const type = typeLine(card)
   const text = rulesText(card)
   if (/\bbasic\b/.test(type) && /\bland\b/.test(type)) return 0

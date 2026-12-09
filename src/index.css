@@ -368,8 +368,14 @@ footer {
 }
 
 .draft .toolbar,
-.draft .feedback {
+.draft .feedback,
+.draft .hint-source {
   grid-column: 1 / -1;
+}
+
+.hint-source {
+  margin: 0 0 12px;
+  font-size: 0.85rem;
 }
 
 .feedback {
@@ -668,6 +674,14 @@ footer {
 
 .booster {
   --wrapper: linear-gradient(160deg, #3b2a6b 0%, #1f4d7a 45%, #c0563a 100%);
+}
+
+/* The prerelease promo: a card-sized foil sleeve in gold instead of a booster. */
+.booster.promo {
+  width: 200px;
+  height: 290px;
+  --wrapper: linear-gradient(160deg, #5c4515 0%, #d8b452 45%, #f6e7ad 55%, #8a6420 100%);
+  filter: drop-shadow(0 0 22px rgba(232, 190, 90, 0.45)) drop-shadow(0 18px 30px rgba(0, 0, 0, 0.55));
 }
 
 .booster-top,

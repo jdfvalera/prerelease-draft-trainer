@@ -126,6 +126,23 @@ export function canFillPack(pool: SetPool, collation = collationFor(pool.set)): 
   )
 }
 
+/**
+ * Every prerelease kit comes with a date-stamped foil promo: one rare or
+ * mythic from the set, on top of the six boosters.
+ */
+export function prereleasePromo(pool: SetPool, rng: Rng = makeRng(), collation = collationFor(pool.set)): PoolCard {
+  const rarity: Rarity =
+    (rng() < collation.mythicChance && pool.byRarity.mythic.length) || !pool.byRarity.rare.length ? 'mythic' : 'rare'
+  return { ...toPoolCard(pickOne(pool.byRarity[rarity], rng), true), promo: true }
+}
+
+/** A prerelease kit: six boosters, then the promo as its own one-card "pack" so it gets its own reveal. */
+export function openPrereleaseKit(pool: SetPool, rng: Rng = makeRng(), packs = 6): PoolCard[][] {
+  return [...openPacks(pool, packs, rng), [prereleasePromo(pool, rng)]]
+}
+
+export const isPromoPack = (pack: PoolCard[]) => pack.length === 1 && !!pack[0].promo
+
 export function openPacks(pool: SetPool, count: number, rng: Rng = makeRng()): PoolCard[][] {
   return Array.from({ length: count }, () => openPack(pool, rng))
 }

@@ -2,8 +2,22 @@ import { describe, expect, it } from 'vitest'
 import fixture from './__fixtures__/blb.json'
 import { autoBuild, deckStats, exportDeck, noBasics, suggestBasics } from './deck'
 import { bestPick, makePick, pickSeconds, startDraft, topColors } from './draft'
-import { canFillPack, collationFor, DRAFT_BOOSTER, MASTERS_DRAFT_BOOSTER, openPack, openPacks, packSize, PLAY_BOOSTER } from './packs'
-import { isRemoval, rateCard, rulesText } from './ratings'
+import {
+  canFillPack,
+  collationFor,
+  DRAFT_BOOSTER,
+  isPromoPack,
+  MASTERS_DRAFT_BOOSTER,
+  openPack,
+  openPacks,
+  openPrereleaseKit,
+  packSize,
+  PLAY_BOOSTER,
+  prereleasePromo,
+} from './packs'
+import { heuristicRating, isRemoval, rateCard, rulesText } from './ratings'
+import blbRatings from '../../public/ratings/blb.json'
+import { applyRatings, ratingBadge, withRatings, type SetRatings } from './setRatings'
 import { makeRng } from './rng'
 import { daysUntil, isListable, isUpcoming, revealStatus } from './upcoming'
 import { pickWrapperArt } from './wrapper'
@@ -80,6 +94,26 @@ describe('packs', () => {
   })
 })
 
+describe('prerelease kit', () => {
+  it('has six boosters and a foil promo rare or mythic', () => {
+    const kit = openPrereleaseKit(pool, makeRng(3))
+    expect(kit).toHaveLength(7)
+    expect(kit.slice(0, 6).every((p) => p.length === 14 && !isPromoPack(p))).toBe(true)
+    const [promo] = kit[6]
+    expect(isPromoPack(kit[6])).toBe(true)
+    expect(promo.foil).toBe(true)
+    expect(['rare', 'mythic']).toContain(promo.card.rarity)
+  })
+
+  it('makes the promo a mythic about as often as a pack does', () => {
+    const rng = makeRng(11)
+    const promos = Array.from({ length: 2000 }, () => prereleasePromo(pool, rng))
+    const mythics = promos.filter((p) => p.card.rarity === 'mythic').length / promos.length
+    expect(mythics).toBeGreaterThan(0.1)
+    expect(mythics).toBeLessThan(0.19)
+  })
+})
+
 describe('ratings', () => {
   it('recognizes removal', () => {
     expect(isRemoval(rulesText(byName('Polliwallop')))).toBe(true)
@@ -92,6 +126,47 @@ describe('ratings', () => {
 
   it('rates basics at zero', () => {
     expect(rateCard(pool.basics[0])).toBe(0)
+  })
+})
+
+describe('17Lands ratings', () => {
+  const ratings = blbRatings as unknown as SetRatings
+
+  it('matches nearly every booster card in the set', () => {
+    const cards = fixture.cards as Card[]
+    const matched = cards.filter((c) => applyRatings(c, ratings).rating !== undefined)
+    expect(matched.length / cards.length).toBeGreaterThan(0.95)
+  })
+
+  it('prefers the data over the heuristic', () => {
+    const card = applyRatings(byName('Sonar Strike'), ratings)
+    expect(card.rating).toBe(ratings.cards['Sonar Strike'][0])
+    expect(rateCard(card)).toBe(card.rating)
+    expect(heuristicRating(card)).not.toBe(card.rating)
+  })
+
+  it('looks double-faced cards up by their front face', () => {
+    const [name, [rating]] = Object.entries(ratings.cards)[0]
+    const dfc = { ...byName(name), name: `${name} // Back Face`, card_faces: [{ name }, { name: 'Back Face' }] }
+    expect(applyRatings(dfc, ratings).rating).toBe(rating)
+  })
+
+  it('notes the data on the set and leaves sets without data alone', () => {
+    const rated = withRatings(pool, ratings)
+    expect(rated.set.ratings?.games).toBe(ratings.games)
+    expect(rated.set.ratings?.rated).toBeGreaterThan(200)
+    expect(withRatings(pool, undefined)).toBe(pool)
+  })
+
+  it('shows the win rate on the badge only when there is one', () => {
+    expect(ratingBadge(applyRatings(byName('Sonar Strike'), ratings), 3.21)).toMatch(/^3\.2 · \d+\.\d%$/)
+    expect(ratingBadge(byName('Sonar Strike'), 3.21)).toBe('3.2')
+  })
+
+  it('auto-builds with real ratings', () => {
+    const rated = withRatings(pool, ratings)
+    const build = autoBuild(openPrereleaseKit(rated, makeRng(5)).flat())
+    expect(build.deck.length).toBeGreaterThanOrEqual(23)
   })
 })
 

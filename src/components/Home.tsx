@@ -75,8 +75,9 @@ export function Home({ onStart, error }: Props) {
       {(error || loadError) && <p className="error">{error || loadError}</p>}
 
       <footer>
-        Card data and images from <a href="https://scryfall.com">Scryfall</a>. Not affiliated with Wizards of the
-        Coast.
+        Card data and images from <a href="https://scryfall.com">Scryfall</a>. Card ratings from{' '}
+        <a href="https://www.17lands.com/public_datasets">17Lands</a> public data. Not affiliated with Wizards of the
+        Coast or 17Lands.
       </footer>
     </main>
   )

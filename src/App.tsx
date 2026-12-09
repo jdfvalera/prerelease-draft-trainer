@@ -4,9 +4,10 @@ import { DraftView } from './components/DraftView'
 import { Home, type Mode } from './components/Home'
 import { PackOpening } from './components/PackOpening'
 import { startDraft, type DraftState, type PickRecord } from './lib/draft'
-import { isBasicLand, openPacks } from './lib/packs'
+import { isBasicLand, openPrereleaseKit } from './lib/packs'
 import { makeRng } from './lib/rng'
 import { fetchSetPool } from './lib/scryfall'
+import { fetchSetRatings, withRatings } from './lib/setRatings'
 import { formatDate, isUpcoming, revealStatus } from './lib/upcoming'
 import { canFillPack } from './lib/packs'
 import * as storage from './lib/storage'
@@ -48,7 +49,9 @@ export default function App() {
     storage.remove('deck')
     setScreen({ kind: 'loading', set })
     try {
-      const setPool = await fetchSetPool(set)
+      const [cards, ratings] = await Promise.all([fetchSetPool(set), fetchSetRatings(set.code)])
+      const setPool = withRatings(cards, ratings)
+      set = setPool.set
       if (isUpcoming(set)) {
         const { complete, counts } = revealStatus(setPool)
         if (!canFillPack(setPool)) {
@@ -65,7 +68,7 @@ export default function App() {
         }
       } else if (setPool.byRarity.common.length < 20) throw new Error(`${set.name} doesn't have enough cards to open packs.`)
       if (mode === 'sealed') {
-        const packs = openPacks(setPool, PRERELEASE_PACKS, rng)
+        const packs = openPrereleaseKit(setPool, rng, PRERELEASE_PACKS)
         setScreen({ kind: 'opening', set, packs, basicCards: setPool.basics, wrapperArt: pickWrapperArt(setPool) })
       } else {
         setScreen({

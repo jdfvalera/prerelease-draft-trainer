@@ -1,0 +1,40 @@
+name: Refresh 17Lands ratings
+
+# 17Lands updates its public datasets as games come in. Once a week, rebuild
+# the ratings for any set whose dataset changed, commit them and redeploy.
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: ratings
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/fetch-ratings.mjs
+      - name: Commit and redeploy if anything changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add public/ratings
+          if git diff --cached --quiet; then
+            echo "Ratings unchanged"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh 17Lands ratings'
+          git push
+          # Pushes made with the workflow token don't trigger other workflows, so start the deploy by hand.
+          gh workflow run deploy.yml --ref main

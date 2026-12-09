@@ -13,6 +13,7 @@ import {
 } from '../lib/deck'
 import type { PickRecord } from '../lib/draft'
 import { cardColors } from '../lib/ratings'
+import { ratingsNote } from '../lib/setRatings'
 import { COLOR_NAMES, COLORS, type Card, type Color, type MtgSet, type PoolCard } from '../lib/types'
 import { CardView } from './CardView'
 import { ColorPips } from './ColorPips'
@@ -128,9 +129,12 @@ export function BuildView({ pool, log, basicCards = [], set, title, initialDeck,
         <section className="review">
           <p>
             You matched the suggested pick on <strong>{log.length - disagreements.length}</strong> of {log.length}{' '}
-            picks. The suggestions come from a simple heuristic, not a pro, so treat the differences as things to
-            think about.
+            picks.{' '}
+            {set?.ratings
+              ? 'The suggestions follow 17Lands win rates plus your colours, so a difference is worth a second look, though win rates are not the whole story.'
+              : 'The suggestions come from a simple heuristic, not a pro, so treat the differences as things to think about.'}
           </p>
+          {set && <p className="muted">{ratingsNote(set)}</p>}
           {disagreements.map((l) => (
             <div key={l.chosen.uid} className="review-row">
               <span className="muted">
